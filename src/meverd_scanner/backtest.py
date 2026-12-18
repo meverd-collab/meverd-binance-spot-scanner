@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from math import isfinite
 from typing import Iterable, Literal
 
-from .indicators.ema import calculate_ema20_ema50
+from .indicators.ema import SLOW_EMA_PERIOD, calculate_ema20_ema50
 from .indicators.supertrend import calculate_supertrend
 from .signals import SL_MODES, calculate_stop_loss, calculate_take_profit
 
@@ -170,13 +170,14 @@ def backtest_candles(
     opens = [c.open for c in closed]
     ema_fast, ema_slow = calculate_ema20_ema50(closes)
     st = calculate_supertrend(highs, lows, closes, atr_period, supertrend_multiplier)
-    # Count only bars actually eligible for signal evaluation (a next closed
-    # candle must exist for the next-open entry rule).
-    valid_count = sum(st[i].trend is not None for i in range(max(0, n - 1)))
+    # Match the MT5 report's warm-up boundary: max(stFirst + 1, EMA slow + 2).
+    # The final candle is reserved as the next-open entry candle, so signals
+    # are evaluated only through index n-2.
+    signal_start = max(atr_period + 2, SLOW_EMA_PERIOD + 2)
+    valid_count = max(0, (n - 1) - signal_start)
 
     candidates: list[SignalTrade] = []
-    # The signal candle must have a following CLOSED candle to define entry.
-    for i in range(max(0, n - 1)):
+    for i in range(signal_start, max(signal_start, n - 1)):
         point = st[i]
         if not point.flipped or point.trend is None or point.value is None:
             continue
