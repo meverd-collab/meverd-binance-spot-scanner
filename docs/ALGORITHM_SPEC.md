@@ -66,7 +66,7 @@ For each later candle:
 - Else if prior trend is bullish and current close < previous final upper, trend flips bearish.
 - Otherwise retain prior trend.
 
-A Buy event is a bearish-to-bullish trend flip. A Sell event is a bullish-to-bearish trend flip. The plotted SuperTrend line is final lower during bullish trend and final upper during bearish trend.
+A Buy event is a bearish-to-bullish trend flip. A Sell event is a bullish-to-bearish trend flip. The source's `fUp` band is `HL2 - ATR*multiplier` (the lower-price band) and is used as the SuperTrend line during bullish trend. The source's `fDn` band is `HL2 + ATR*multiplier` (the upper-price band) and is used during bearish trend. In the Python dataclass these correspond to `final_upper` for bullish and `final_lower` for bearish; the field names preserve the original port's band naming.
 
 ## 3. Signal conditions
 
