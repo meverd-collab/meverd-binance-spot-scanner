@@ -58,12 +58,12 @@ class TestStatistics(unittest.TestCase):
         exactly_40 = _stats([
             SignalTrade(i, i + 1, "buy", i, i + 1, 100, 95, 110,
                         "signal_candle", "traded", outcome, None, None, None)
-            for i, outcome in enumerate(["win", "loss", "loss", "loss", "loss"])
+            for i, outcome in enumerate(["win", "win", "loss", "loss", "loss"])
         ])
         above_40 = _stats([
             SignalTrade(i, i + 1, "buy", i, i + 1, 100, 95, 110,
                         "signal_candle", "traded", outcome, None, None, None)
-            for i, outcome in enumerate(["win", "win", "loss", "loss", "loss"])
+            for i, outcome in enumerate(["win", "win", "win", "loss", "loss"])
         ])
         self.assertFalse(qualifies_by_win_rate(exactly_40))
         self.assertTrue(qualifies_by_win_rate(above_40))
@@ -91,7 +91,7 @@ class TestBacktestInput(unittest.TestCase):
         rows = [
             candle(0, 100, 102, 98, 100),
             candle(1, 100, 105, 95, 103),
-            candle(2, 103, 106, 94, 99),
+            candle(2, 100, 106, 94, 99),
             candle(3, 100, 111, 99, 108),
             candle(4, 108, 109, 89, 92),
             candle(5, 92, 95, 90, 94),
