@@ -23,6 +23,11 @@ def normalize_input_ticker(value: str) -> str:
     return str(value).replace("\ufeff", "").strip().upper()
 
 
+def is_valid_input_ticker(value: str) -> bool:
+    """Return whether a normalized input has a valid base-asset ticker shape."""
+    return bool(_TICKER_PATTERN.fullmatch(normalize_input_ticker(value)))
+
+
 @dataclass(frozen=True)
 class SymbolMapping:
     input_index: int
