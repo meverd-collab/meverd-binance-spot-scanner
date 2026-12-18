@@ -1,9 +1,11 @@
-"""Read-only public Binance Spot API client and 607-input symbol mapping."""
+"""Read-only public Binance Spot API client and validated input symbol mapping."""
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import dataclass
+from difflib import get_close_matches
 from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -13,6 +15,17 @@ from urllib.request import Request, urlopen
 from ..backtest import Candle
 
 DEFAULT_BASE_URL = "https://data-api.binance.vision"
+_TICKER_PATTERN = re.compile(r"^[A-Z0-9]{1,30}$")
+
+
+def normalize_input_ticker(value: str) -> str:
+    """Normalize harmless formatting only; never guess or rewrite an asset identity."""
+    return str(value).replace("\ufeff", "").strip().upper()
+
+
+def is_valid_input_ticker(value: str) -> bool:
+    """Return whether a normalized input has a valid base-asset ticker shape."""
+    return bool(_TICKER_PATTERN.fullmatch(normalize_input_ticker(value)))
 
 
 @dataclass(frozen=True)
@@ -25,25 +38,66 @@ class SymbolMapping:
     exchange_status: str | None
     eligible: bool
     reason: str
+    normalized_base_asset: str = ""
+    suggested_base_assets: str = ""
+    available_pairs: str = ""
 
 
 def map_base_assets(base_assets: list[str], exchange_info: dict[str, Any]) -> list[SymbolMapping]:
-    """Map every input ticker to BASEUSDT without dropping or rewriting inputs."""
+    """Validate input tickers against Binance's authoritative baseAsset/quoteAsset fields."""
     records = exchange_info.get("symbols", [])
-    by_symbol = {str(item.get("symbol", "")): item for item in records}
+    by_symbol = {str(item.get("symbol", "")).upper(): item for item in records}
+    by_base: dict[str, list[dict[str, Any]]] = {}
+    quote_assets: set[str] = set()
+    for item in records:
+        base = str(item.get("baseAsset", "")).upper()
+        quote = str(item.get("quoteAsset", "")).upper()
+        if base:
+            by_base.setdefault(base, []).append(item)
+        if quote:
+            quote_assets.add(quote)
+
+    official_bases = sorted(by_base)
     mapped: list[SymbolMapping] = []
     for index, raw in enumerate(base_assets, start=1):
-        base = raw.strip().upper()
-        candidate = f"{base}USDT"
-        record = by_symbol.get(candidate)
-        if record is None:
-            mapped.append(SymbolMapping(index, raw, candidate, None, None, None, False, "PAIR_NOT_LISTED"))
+        base = normalize_input_ticker(raw)
+        candidate = f"{base}USDT" if base else ""
+        if not _TICKER_PATTERN.fullmatch(base):
+            mapped.append(SymbolMapping(
+                index, raw, "INVALID_INPUT", None, None, None, False,
+                "INVALID_INPUT_FORMAT", base
+            ))
             continue
 
-        resolved = str(record.get("symbol", candidate))
-        quote = record.get("quoteAsset")
+        base_records = by_base.get(base, [])
+        available = sorted({
+            str(item.get("symbol", "")).upper()
+            for item in base_records
+            if item.get("status") == "TRADING" and item.get("isSpotTradingAllowed") is True
+        })
+        available_text = ", ".join(available)
+
+        if not base_records:
+            suggestions = get_close_matches(base, official_bases, n=3, cutoff=0.72)
+            reason = "INPUT_IS_QUOTE_ASSET_ONLY" if base in quote_assets else "BASE_ASSET_NOT_FOUND"
+            mapped.append(SymbolMapping(
+                index, raw, candidate, None, None, None, False, reason, base,
+                ", ".join(suggestions), available_text
+            ))
+            continue
+
+        record = by_symbol.get(candidate)
+        if record is None:
+            mapped.append(SymbolMapping(
+                index, raw, candidate, None, None, None, False,
+                "USDT_PAIR_NOT_LISTED", base, "", available_text
+            ))
+            continue
+
+        resolved = str(record.get("symbol", candidate)).upper()
+        quote = str(record.get("quoteAsset", "")).upper() or None
         status = record.get("status")
-        if record.get("baseAsset") != base:
+        if str(record.get("baseAsset", "")).upper() != base:
             eligible, reason = False, "BASE_ASSET_MISMATCH"
         elif quote != "USDT":
             eligible, reason = False, "QUOTE_ASSET_NOT_USDT"
@@ -55,7 +109,8 @@ def map_base_assets(base_assets: list[str], exchange_info: dict[str, Any]) -> li
             eligible, reason = True, "ELIGIBLE"
 
         mapped.append(SymbolMapping(
-            index, raw, candidate, resolved, quote, status, eligible, reason
+            index, raw, candidate, resolved, quote, status, eligible, reason,
+            base, "", available_text
         ))
     return mapped
 

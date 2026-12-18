@@ -1,10 +1,44 @@
 import unittest
 from unittest.mock import patch
 
-from meverd_scanner.exchange.binance import BinancePublicClient, map_base_assets
+from meverd_scanner.exchange.binance import BinancePublicClient, map_base_assets, normalize_input_ticker
 
 
 class TestSymbolMapping(unittest.TestCase):
+    def test_normalizes_harmless_input_formatting(self):
+        self.assertEqual(normalize_input_ticker("\ufeff btc "), "BTC")
+        self.assertEqual(normalize_input_ticker("eth"), "ETH")
+
+    def test_matches_official_base_asset_not_only_constructed_pair(self):
+        result = map_base_assets(["ABC"], {"symbols": [
+            {"symbol": "ABCBTC", "baseAsset": "ABC", "quoteAsset": "BTC",
+             "status": "TRADING", "isSpotTradingAllowed": True},
+        ]})
+        self.assertEqual(result[0].reason, "USDT_PAIR_NOT_LISTED")
+        self.assertEqual(result[0].available_pairs, "ABCBTC")
+
+    def test_reports_quote_only_input(self):
+        result = map_base_assets(["USDT"], {"symbols": [
+            {"symbol": "BTCUSDT", "baseAsset": "BTC", "quoteAsset": "USDT",
+             "status": "TRADING", "isSpotTradingAllowed": True},
+        ]})
+        self.assertEqual(result[0].reason, "INPUT_IS_QUOTE_ASSET_ONLY")
+
+    def test_reports_suggestions_without_auto_correcting(self):
+        result = map_base_assets(["BTCC"], {"symbols": [
+            {"symbol": "BTCUSDT", "baseAsset": "BTC", "quoteAsset": "USDT",
+             "status": "TRADING", "isSpotTradingAllowed": True},
+        ]})
+        self.assertEqual(result[0].reason, "BASE_ASSET_NOT_FOUND")
+        self.assertEqual(result[0].suggested_base_assets, "BTC")
+        self.assertFalse(result[0].eligible)
+
+    def test_invalid_input_format_is_explicit(self):
+        result = map_base_assets(["BTC/USDT"], {"symbols": []})
+        self.assertEqual(result[0].reason, "INVALID_INPUT_FORMAT")
+        self.assertEqual(result[0].candidate_pair, "INVALID_INPUT")
+        self.assertNotIn("BTC/USDTUSDT", result[0].candidate_pair)
+
     def test_all_inputs_are_preserved_with_explicit_reasons(self):
         assets = ["BTC", "USDT", "OLD", "NOSPOT", "WRONG", "MISSING"]
         info = {"symbols": [
@@ -21,11 +55,11 @@ class TestSymbolMapping(unittest.TestCase):
         self.assertEqual(len(result), len(assets))
         self.assertEqual([x.input_base_asset for x in result], assets)
         self.assertTrue(result[0].eligible)
-        self.assertEqual(result[1].reason, "PAIR_NOT_LISTED")
+        self.assertEqual(result[1].reason, "INPUT_IS_QUOTE_ASSET_ONLY")
         self.assertEqual(result[2].reason, "NOT_TRADING")
         self.assertEqual(result[3].reason, "SPOT_TRADING_NOT_ALLOWED")
         self.assertEqual(result[4].reason, "QUOTE_ASSET_NOT_USDT")
-        self.assertEqual(result[5].reason, "PAIR_NOT_LISTED")
+        self.assertEqual(result[5].reason, "BASE_ASSET_NOT_FOUND")
 
     def test_607_inputs_are_never_silently_dropped(self):
         assets = [f"COIN{i}" for i in range(607)]
