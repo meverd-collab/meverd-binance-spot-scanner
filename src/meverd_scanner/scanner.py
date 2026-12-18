@@ -124,7 +124,7 @@ def scan_universe(
             if result.qualifies:
                 qualified.append(row.copy())
                 cutoff = run_ms - RECENT_WINDOW_MS
-                for trade in result.traded_signals:
+                for trade in result.all_signals:
                     if trade.signal_time < cutoff:
                         continue
                     recent_signals.append({
