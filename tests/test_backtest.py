@@ -86,22 +86,20 @@ class TestBacktestInput(unittest.TestCase):
         result = backtest_candles(rows, as_of_time_ms=58 * 1000 + 999)
         self.assertEqual(result.candles_received, 60)
         self.assertEqual(result.closed_candles, 59)
+        self.assertEqual(result.valid_candles, 7)
 
     def test_one_trade_at_a_time_keeps_overlapping_signal_in_all_population(self):
-        rows = [
-            candle(0, 100, 102, 98, 100),
-            candle(1, 100, 105, 95, 103),
-            candle(2, 100, 106, 94, 99),
-            candle(3, 100, 111, 99, 108),
-            candle(4, 108, 109, 89, 92),
-            candle(5, 92, 95, 90, 94),
-        ]
+        rows = [candle(i, 100, 102, 98, 100) for i in range(60)]
+        rows[52] = candle(52, 100, 105, 95, 103)
+        rows[53] = candle(53, 100, 106, 94, 99)
+        rows[54] = candle(54, 100, 111, 99, 108)
         points = [SuperTrendPoint(None, None, None, None, False) for _ in rows]
-        points[1] = SuperTrendPoint(98, "bullish", 98, 102, True)
-        points[2] = SuperTrendPoint(102, "bearish", 98, 102, True)
-        fast = [1, 2, 1, 1, 1, 1]
-        slow = [1, 1, 2, 1, 1, 1]
-        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \
+        points[52] = SuperTrendPoint(98, "bullish", 98, 102, True)
+        points[53] = SuperTrendPoint(102, "bearish", 98, 102, True)
+        fast = [1] * len(rows)
+        slow = [2] * len(rows)
+        fast[52], slow[52] = 2, 1
+        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \\
              patch("meverd_scanner.backtest.calculate_ema20_ema50", return_value=(fast, slow)):
             result = backtest_candles(rows, sl_mode="signal_candle")
         self.assertEqual(len(result.all_signals), 2)
@@ -109,6 +107,26 @@ class TestBacktestInput(unittest.TestCase):
         self.assertEqual(result.all_signals[0].status, "traded")
         self.assertEqual(result.all_signals[1].status, "skipped_busy")
         self.assertEqual(result.traded_signals[0].outcome, "win")
+
+    def test_latest_closed_signal_can_enter_at_forming_candle_open_only(self):
+        rows = [candle(i, 100, 102, 98, 100) for i in range(60)]
+        rows[58] = candle(58, 100, 105, 95, 103)
+        rows[59] = candle(59, 100, 150, 50, 100, close_time=60_999)
+        points = [SuperTrendPoint(None, None, None, None, False) for _ in range(59)]
+        points[58] = SuperTrendPoint(98, "bullish", 98, 102, True)
+        fast = [2] * 59
+        slow = [1] * 59
+        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \\
+             patch("meverd_scanner.backtest.calculate_ema20_ema50", return_value=(fast, slow)):
+            result = backtest_candles(rows, sl_mode="signal_candle", as_of_time_ms=58_999)
+        self.assertEqual(result.candles_received, 60)
+        self.assertEqual(result.closed_candles, 59)
+        self.assertEqual(len(result.all_signals), 1)
+        trade = result.all_signals[0]
+        self.assertEqual(trade.signal_index, 58)
+        self.assertEqual(trade.entry_index, 59)
+        self.assertEqual(trade.entry_price, 100)
+        self.assertEqual(trade.outcome, "open")
 
     def test_mt5_ema_warmup_boundary_controls_valid_candle_count(self):
         rows = [candle(i, 100, 102, 98, 101) for i in range(60)]
