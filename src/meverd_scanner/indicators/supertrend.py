@@ -27,8 +27,8 @@ def calculate_supertrend(
     """Calculate SuperTrend using the recovered source's band naming/flip rules.
 
     The source initializes trend bullish at index atr_period + 1 (zero-based).
-    Earlier points are unavailable. A bullish trend's plotted line is the
-    lower-price band; a bearish trend's line is the upper-price band.
+    Its variable fUp is the lower-price band used in bullish trend; fDn is the
+    upper-price band used in bearish trend. Earlier points are unavailable.
     """
     if not (len(highs) == len(lows) == len(closes)):
         raise ValueError("highs, lows, and closes must have equal lengths")
@@ -56,7 +56,7 @@ def calculate_supertrend(
     prev_upper = float(basic_upper[start])
     prev_lower = float(basic_lower[start])
     trend = "bullish"
-    points[start] = SuperTrendPoint(prev_lower, trend, prev_upper, prev_lower, False)
+    points[start] = SuperTrendPoint(prev_upper, trend, prev_upper, prev_lower, False)
 
     for i in range(start + 1, n):
         bu = basic_upper[i]
@@ -75,7 +75,7 @@ def calculate_supertrend(
         elif prior_trend == "bullish" and c[i] < prev_upper:
             trend = "bearish"
 
-        line = final_upper if trend == "bearish" else final_lower
+        line = final_lower if trend == "bearish" else final_upper
         points[i] = SuperTrendPoint(
             line, trend, final_upper, final_lower, trend != prior_trend
         )
