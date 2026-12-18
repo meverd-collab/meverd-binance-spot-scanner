@@ -62,4 +62,5 @@ The repository is initialized. The first documentation commit has been created a
 ## Change log
 
 - 2026-12-18: Created and verified the initial README.md.
-- 2026-12-18: Added this project-state record.\n- 2026-12-18: Added scanner configuration, algorithm specification, .gitignore, and the recovered 607-ticker input list.
+- 2026-12-18: Added this project-state record.
+- 2026-12-18: Added scanner configuration, algorithm specification, .gitignore, and the recovered 607-ticker input list.
