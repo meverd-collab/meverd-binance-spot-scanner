@@ -59,7 +59,7 @@ def map_base_assets(base_assets: list[str], exchange_info: dict[str, Any]) -> li
         candidate = f"{base}USDT" if base else ""
         if not _TICKER_PATTERN.fullmatch(base):
             mapped.append(SymbolMapping(
-                index, raw, candidate or "INVALID_INPUT", None, None, None, False,
+                index, raw, "INVALID_INPUT", None, None, None, False,
                 "INVALID_INPUT_FORMAT", base
             ))
             continue
