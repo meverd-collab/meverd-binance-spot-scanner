@@ -1,8 +1,7 @@
-# Source: user-provided Pasted markdown(5).md
-# Extracted ticker column in original order; 607 entries, all unique.
-# These are base-asset tickers, not confirmed Binance trading pairs.
+# Source: user-provided Tabdeal USDT list
+# Converted to Binance baseAsset tickers by removing the USDT quote suffix.
+# Order preserved; exchange availability is validated during the scan.
 BTC
-USDT
 ETH
 TRX
 PAXG
