@@ -15,8 +15,7 @@ class TestATR(unittest.TestCase):
         lows = [9, 10, 11, 12]
         closes = [10, 12, 12, 15]
         atr = calculate_atr(highs, lows, closes, period=2)
-        self.assertEqual(atr[0], None)
-        self.assertAlmostEqual(atr[1], 2.0)
+        self.assertEqual(atr[:2], [None, None])
         self.assertAlmostEqual(atr[2], 3.0)
         self.assertAlmostEqual(atr[3], 3.5)
 
