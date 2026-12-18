@@ -1,0 +1,169 @@
+"""Manual, read-only Binance universe scan orchestration."""
+from __future__ import annotations
+
+import time
+from dataclasses import asdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .backtest import BacktestResult, Candle, backtest_candles
+from .exchange.binance import BinancePublicClient, SymbolMapping, map_base_assets
+
+MAX_CANDLES = 1000
+QUOTE_ASSET = "USDT"
+RECENT_WINDOW_MS = 2 * 24 * 60 * 60 * 1000
+
+
+def load_base_assets(path: str | Path, expected_count: int = 607) -> list[str]:
+    values = [
+        line.strip() for line in Path(path).read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    if len(values) != expected_count:
+        raise ValueError(f"Expected {expected_count} input tickers; found {len(values)}")
+    if len(set(values)) != len(values):
+        raise ValueError("Input ticker file contains duplicates")
+    return values
+
+
+def _stats_columns(prefix: str, result: BacktestResult) -> dict[str, Any]:
+    stats = result.traded_stats if prefix == "traded" else result.all_stats
+    return {
+        f"{prefix}_signals": stats.signals,
+        f"{prefix}_closed": stats.closed,
+        f"{prefix}_wins": stats.wins,
+        f"{prefix}_losses": stats.losses,
+        f"{prefix}_open": stats.open,
+        f"{prefix}_invalid": stats.invalid,
+        f"{prefix}_win_rate_pct": stats.win_rate_percent,
+        f"{prefix}_total_r": stats.total_r,
+        f"{prefix}_profit_factor": (
+            "Infinity" if stats.profit_factor == float("inf") else stats.profit_factor
+        ),
+    }
+
+
+def _utc(ms: int | None) -> str | None:
+    if ms is None:
+        return None
+    return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).isoformat()
+
+
+def _mapping_dict(item: SymbolMapping) -> dict[str, Any]:
+    return asdict(item)
+
+
+def scan_universe(
+    base_assets: list[str],
+    *,
+    client: BinancePublicClient,
+    sl_mode: str,
+    as_of_time_ms: int | None = None,
+    candle_limit: int = MAX_CANDLES,
+    request_interval_seconds: float = 0.12,
+) -> dict[str, Any]:
+    """Scan eligible BASEUSDT symbols; retain a mapping/stat row for every input."""
+    run_ms = int(time.time() * 1000) if as_of_time_ms is None else int(as_of_time_ms)
+    run_time = _utc(run_ms)
+    exchange_info = client.exchange_info()
+    mapping = map_base_assets(base_assets, exchange_info)
+
+    all_stats: list[dict[str, Any]] = []
+    recent_signals: list[dict[str, Any]] = []
+    qualified: list[dict[str, Any]] = []
+    scanned = 0
+    api_errors = 0
+    eligible_count = sum(item.eligible for item in mapping)
+    last_request_at = 0.0
+
+    for item in mapping:
+        row: dict[str, Any] = {
+            "input_index": item.input_index,
+            "input_base_asset": item.input_base_asset,
+            "symbol": item.resolved_symbol or item.candidate_pair,
+            "mapping_status": item.reason,
+            "scan_status": "NOT_ELIGIBLE" if not item.eligible else "PENDING",
+            "candles_received": 0,
+            "closed_candles": 0,
+            "valid_candles": 0,
+            "sl_mode": sl_mode,
+            "qualifies": False,
+        }
+        if not item.eligible or item.resolved_symbol is None:
+            all_stats.append(row)
+            continue
+
+        try:
+            wait = request_interval_seconds - (time.monotonic() - last_request_at)
+            if last_request_at and wait > 0:
+                time.sleep(wait)
+            candles: list[Candle] = client.klines(item.resolved_symbol, limit=candle_limit)
+            last_request_at = time.monotonic()
+            result = backtest_candles(
+                candles, sl_mode=sl_mode, as_of_time_ms=run_ms
+            )
+            scanned += 1
+            row.update({
+                "scan_status": "SCANNED",
+                "candles_received": result.candles_received,
+                "closed_candles": result.closed_candles,
+                "valid_candles": result.valid_candles,
+                "qualifies": result.qualifies,
+            })
+            row.update(_stats_columns("traded", result))
+            row.update(_stats_columns("all", result))
+            if result.qualifies:
+                qualified.append(row.copy())
+                cutoff = run_ms - RECENT_WINDOW_MS
+                for trade in result.traded_signals:
+                    if trade.signal_time < cutoff:
+                        continue
+                    recent_signals.append({
+                        "symbol": item.resolved_symbol,
+                        "side": trade.side.upper(),
+                        "signal_time_utc": _utc(trade.signal_time),
+                        "entry_time_utc": _utc(trade.entry_time),
+                        "entry_price": trade.entry_price,
+                        "stop_loss": trade.stop_loss,
+                        "take_profit": trade.take_profit,
+                        "sl_mode": trade.sl_mode,
+                        "trade_status": trade.status,
+                        "outcome": trade.outcome,
+                        "exit_time_utc": _utc(candles[trade.exit_index].close_time) if trade.exit_index is not None else None,
+                        "exit_price": trade.exit_price,
+                        "outcome_r": trade.outcome_r,
+                    })
+        except Exception as exc:
+            api_errors += 1
+            row.update({"scan_status": "ERROR", "error": str(exc)[:500]})
+        all_stats.append(row)
+
+    return {
+        "run_time_utc": run_time,
+        "run_time_ms": run_ms,
+        "sl_mode": sl_mode,
+        "candle_limit": candle_limit,
+        "input_count": len(base_assets),
+        "eligible_count": eligible_count,
+        "scanned_count": scanned,
+        "api_error_count": api_errors,
+        "qualified_count": len(qualified),
+        "recent_signal_count": len(recent_signals),
+        "mapping": [_mapping_dict(item) for item in mapping],
+        "all_symbol_stats": all_stats,
+        "qualified_symbols": qualified,
+        "recent_signals": recent_signals,
+        "methodology": [
+            "Binance public Spot API; no API key or private endpoint.",
+            "Only BASEUSDT symbols with TRADING status and Spot trading allowed are scanned.",
+            "At most 1,000 daily candles per eligible symbol; indicators use closed candles only.",
+            "The next candle Open may be used for entry even if that candle is still forming; its OHLC is excluded from outcomes.",
+            "SuperTrend ATR is SMA(TR, 10); EMA20/EMA50 use first-close seed and recursive EMA.",
+            "Signals use SuperTrend flips with EMA20/EMA50 direction filter; entry is next candle Open.",
+            "SL mode is selected for the run; TP is 2R; same-candle stop/target resolves as stop first.",
+            "One trade at a time per symbol; qualification uses Traded Win Rate strictly above 40%.",
+            "Open trades are excluded from win-rate denominator; fees, spread, slippage and commissions are not included.",
+            "Recent signals are limited to the preceding 48 hours and qualified symbols.",
+        ],
+    }
