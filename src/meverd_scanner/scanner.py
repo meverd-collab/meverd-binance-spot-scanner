@@ -8,7 +8,10 @@ from pathlib import Path
 from typing import Any
 
 from .backtest import BacktestResult, Candle, backtest_candles
-from .exchange.binance import BinancePublicClient, SymbolMapping, map_base_assets, normalize_input_ticker
+from .exchange.binance import (
+    BinancePublicClient, SymbolMapping, is_valid_input_ticker,
+    map_base_assets, normalize_input_ticker,
+)
 from .signals import SL_MODES
 
 MAX_CANDLES = 1000
@@ -80,11 +83,17 @@ def scan_universe(
         exchange_info_error = None
     except Exception as exc:
         exchange_info_error = str(exc)[:500]
-        mapping = [
-            SymbolMapping(index, base, f"{normalize_input_ticker(base)}USDT", None, None, None,
-                          False, "EXCHANGE_INFO_ERROR", normalize_input_ticker(base))
-            for index, base in enumerate(base_assets, start=1)
-        ]
+        mapping = []
+        for index, raw in enumerate(base_assets, start=1):
+            normalized = normalize_input_ticker(raw)
+            valid_format = is_valid_input_ticker(raw)
+            mapping.append(SymbolMapping(
+                index, raw,
+                f"{normalized}USDT" if valid_format else "INVALID_INPUT",
+                None, None, None, False,
+                "EXCHANGE_INFO_ERROR" if valid_format else "INVALID_INPUT_FORMAT",
+                normalized,
+            ))
 
     all_stats: list[dict[str, Any]] = []
     recent_signals: list[dict[str, Any]] = []
