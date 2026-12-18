@@ -13,7 +13,11 @@ Last updated: 2026-12-18
 | SuperTrend | Implemented | Uses recovered spec's initialization and band/flip rules; tests authored, not executed |
 | Stop-loss mode selection | Implemented in calculation layer | `supertrend_level_entry` and `signal_candle` |
 | Manual workflow input | Added | `workflow_dispatch` choice for SL mode; workflow validates inputs only |
-| Signal and trade simulation | Not started | Includes EMA gating, entry, TP, outcome resolution, one-trade-at-a-time |
+| Signal generation | Implemented | Closed-candle SuperTrend flips gated by EMA20/EMA50 |
+| Historical trade simulation | Implemented | Next-open entry; reference-compatible outcome start; SL-first tie; 1:2 target |
+| One-trade-at-a-time | Implemented | Overlapping signals retained in All Signals, excluded from Traded Signals |
+| Win-rate qualification | Implemented | Traded win rate must be strictly >40%; open outcomes excluded |
+| Unit tests | Authored | Not yet executed in a local Python environment |
 | Binance symbol mapping / candle retrieval | Not started | Public API only; requires separate approval before live requests |
 | Excel report | Not started | Must include all 607 mappings and valid-candle counts |
 | Full scanner workflow integration | Not started | Do not connect live scan until engine is complete and user approves |
@@ -31,6 +35,8 @@ Last updated: 2026-12-18
   - `supertrend_level_entry`: SuperTrend line on the closed signal candle, carried forward to next-open entry.
   - `signal_candle`: signal candle low for Buy / high for Sell.
 - TP 1:2; same-candle SL/TP tie resolves as SL first.
+- Outcome scan starts one candle after the entry candle, preserving the reference EA behavior.
+- One trade at a time per symbol; overlapping signals remain in all-signal statistics.
 - Qualification requires traded win rate >40%.
 - Recent signals: latest two days, qualifying symbols only.
 - Preserve all 607 input tickers and report ineligible/unavailable symbols with reasons.
@@ -45,12 +51,11 @@ Last updated: 2026-12-18
 
 ## Next steps
 
-1. Complete deterministic tests and resolve any differences against the MT5 reference.
-2. Implement signal generation and historical trade simulation.
-3. Implement symbol mapping and public candle retrieval after explicit live-data approval.
-4. Generate the Excel workbook.
-5. Wire workflow inputs to the finished scanner, with an explicit live-run gate.
-6. Run an end-to-end scan only after explicit approval.
+1. Execute and fix offline deterministic tests.
+2. Implement Binance symbol mapping and public candle retrieval after explicit live-data approval.
+3. Build the Excel workbook with the required five sheets.
+4. Wire workflow inputs to the completed scanner, with an explicit live-run gate.
+5. Run an end-to-end scan only after explicit approval.
 
 ## Change log
 
@@ -58,3 +63,4 @@ Last updated: 2026-12-18
 - 2026-12-18: Added EMA20/EMA50 implementation and unit tests.
 - 2026-12-18: Added MT5-style True Range/SMA-ATR and SuperTrend modules with tests.
 - 2026-12-18: Added two stop-loss modes, risk/target calculation, and manual workflow input.
+- 2026-12-18: Added offline signal generation, outcome simulation, overlap handling, performance statistics, and tests.
