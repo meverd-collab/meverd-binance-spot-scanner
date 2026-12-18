@@ -64,6 +64,10 @@ def scan_universe(
     request_interval_seconds: float = 0.12,
 ) -> dict[str, Any]:
     """Scan eligible BASEUSDT symbols; retain a mapping/stat row for every input."""
+    if not 1 <= int(candle_limit) <= MAX_CANDLES:
+        raise ValueError(f"candle_limit must be between 1 and {MAX_CANDLES}")
+    if request_interval_seconds < 0:
+        raise ValueError("request_interval_seconds must be non-negative")
     run_ms = int(time.time() * 1000) if as_of_time_ms is None else int(as_of_time_ms)
     run_time = _utc(run_ms)
     exchange_info = client.exchange_info()
