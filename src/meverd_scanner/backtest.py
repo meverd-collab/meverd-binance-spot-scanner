@@ -167,6 +167,7 @@ def backtest_candles(
     highs = [c.high for c in closed]
     lows = [c.low for c in closed]
     closes = [c.close for c in closed]
+    opens = [c.open for c in closed]
     ema_fast, ema_slow = calculate_ema20_ema50(closes)
     st = calculate_supertrend(highs, lows, closes, atr_period, supertrend_multiplier)
     # Count only bars actually eligible for signal evaluation (a next closed
