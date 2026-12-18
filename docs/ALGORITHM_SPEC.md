@@ -177,7 +177,7 @@ Use UTC exchange timestamps consistently. The report must state the scan timesta
 
 ## 10. Symbol validation and mapping
 
-Input universe is the user's exact fixed list of 607 symbols.
+Input universe is the user's exact fixed list of 607 base-asset tickers, extracted from the ticker column of the supplied file. The committed input file contains 607 unique tickers in original order.
 
 For each input:
 1. Preserve the original input string and input order.
