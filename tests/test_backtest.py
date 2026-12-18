@@ -1,7 +1,12 @@
 import unittest
 
-from meverd_scanner.backtest import Candle, _resolve_outcome, _stats, backtest_candles
-from meverd_scanner.backtest import SignalTrade
+from unittest.mock import patch
+
+from meverd_scanner.backtest import (
+    Candle, SignalTrade, _resolve_outcome, _stats, backtest_candles,
+    qualifies_by_win_rate,
+)
+from meverd_scanner.indicators.supertrend import SuperTrendPoint
 
 
 def candle(i, o, h, l, c, close_time=None):
@@ -49,6 +54,20 @@ class TestStatistics(unittest.TestCase):
         self.assertEqual(stats.total_r, -3.0)
         self.assertEqual(stats.profit_factor, 0.5)
 
+    def test_qualification_requires_strictly_more_than_40_percent(self):
+        exactly_40 = _stats([
+            SignalTrade(i, i + 1, "buy", i, i + 1, 100, 95, 110,
+                        "signal_candle", "traded", outcome, None, None, None)
+            for i, outcome in enumerate(["win", "loss", "loss", "loss", "loss"])
+        ])
+        above_40 = _stats([
+            SignalTrade(i, i + 1, "buy", i, i + 1, 100, 95, 110,
+                        "signal_candle", "traded", outcome, None, None, None)
+            for i, outcome in enumerate(["win", "win", "loss", "loss", "loss"])
+        ])
+        self.assertFalse(qualifies_by_win_rate(exactly_40))
+        self.assertTrue(qualifies_by_win_rate(above_40))
+
     def test_open_excluded_from_win_rate(self):
         rows = [
             SignalTrade(0, 1, "buy", 0, 1, 100, 95, 110, "signal_candle",
@@ -67,6 +86,29 @@ class TestBacktestInput(unittest.TestCase):
         result = backtest_candles(rows, as_of_time_ms=58 * 1000 + 999)
         self.assertEqual(result.candles_received, 60)
         self.assertEqual(result.closed_candles, 59)
+
+    def test_one_trade_at_a_time_keeps_overlapping_signal_in_all_population(self):
+        rows = [
+            candle(0, 100, 102, 98, 100),
+            candle(1, 100, 105, 95, 103),
+            candle(2, 103, 106, 94, 99),
+            candle(3, 100, 111, 99, 108),
+            candle(4, 108, 109, 89, 92),
+            candle(5, 92, 95, 90, 94),
+        ]
+        points = [SuperTrendPoint(None, None, None, None, False) for _ in rows]
+        points[1] = SuperTrendPoint(98, "bullish", 98, 102, True)
+        points[2] = SuperTrendPoint(102, "bearish", 98, 102, True)
+        fast = [1, 2, 1, 1, 1, 1]
+        slow = [1, 1, 2, 1, 1, 1]
+        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \
+             patch("meverd_scanner.backtest.calculate_ema20_ema50", return_value=(fast, slow)):
+            result = backtest_candles(rows, sl_mode="signal_candle")
+        self.assertEqual(len(result.all_signals), 2)
+        self.assertEqual(len(result.traded_signals), 1)
+        self.assertEqual(result.all_signals[0].status, "traded")
+        self.assertEqual(result.all_signals[1].status, "skipped_busy")
+        self.assertEqual(result.traded_signals[0].outcome, "win")
 
     def test_invalid_sl_mode(self):
         with self.assertRaises(ValueError):
