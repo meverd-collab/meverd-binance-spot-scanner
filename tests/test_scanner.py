@@ -1,0 +1,55 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from meverd_scanner.scanner import load_base_assets, scan_universe
+from meverd_scanner.backtest import Candle
+
+
+class FakeClient:
+    def __init__(self):
+        self.kline_calls = []
+
+    def exchange_info(self):
+        return {"symbols": [{
+            "symbol": "BTCUSDT", "baseAsset": "BTC", "quoteAsset": "USDT",
+            "status": "TRADING", "isSpotTradingAllowed": True,
+        }]}
+
+    def klines(self, symbol, limit=1000):
+        self.kline_calls.append((symbol, limit))
+        return [
+            Candle(i * 86_400_000, i * 86_400_000 + 86_399_999,
+                   100, 102, 98, 101)
+            for i in range(60)
+        ]
+
+
+class TestScanner(unittest.TestCase):
+    def test_load_base_assets_enforces_count_and_uniqueness(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "symbols.txt"
+            path.write_text("# comment\nBTC\nETH\n", encoding="utf-8")
+            self.assertEqual(load_base_assets(path, expected_count=2), ["BTC", "ETH"])
+            path.write_text("BTC\nBTC\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_base_assets(path, expected_count=2)
+
+    def test_scan_retains_ineligible_mapping_and_scans_eligible_symbol(self):
+        client = FakeClient()
+        result = scan_universe(
+            ["BTC", "MISSING"], client=client, sl_mode="signal_candle",
+            as_of_time_ms=60 * 86_400_000, request_interval_seconds=0,
+        )
+        self.assertEqual(result["input_count"], 2)
+        self.assertEqual(result["eligible_count"], 1)
+        self.assertEqual(result["scanned_count"], 1)
+        self.assertEqual(len(result["mapping"]), 2)
+        self.assertEqual(len(result["all_symbol_stats"]), 2)
+        self.assertEqual(client.kline_calls, [("BTCUSDT", 1000)])
+        self.assertEqual(result["all_symbol_stats"][0]["valid_candles"], 7)
+        self.assertEqual(result["all_symbol_stats"][1]["scan_status"], "NOT_ELIGIBLE")
+
+
+if __name__ == "__main__":
+    unittest.main()
