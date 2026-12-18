@@ -52,6 +52,7 @@ def write_excel_report(scan: dict[str, Any], output_path: str | Path) -> Path:
     summary = wb.create_sheet("Run_Summary")
     summary_rows = [
         {"item": "Run Time UTC", "value": scan["run_time_utc"]},
+        {"item": "Recent Signal Cutoff UTC", "value": scan["recent_cutoff_utc"]},
         {"item": "Stop Loss Mode", "value": scan["sl_mode"]},
         {"item": "Candles per Symbol (max)", "value": scan["candle_limit"]},
         {"item": "Input Tickers", "value": scan["input_count"]},
