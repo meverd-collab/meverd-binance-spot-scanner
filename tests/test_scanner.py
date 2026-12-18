@@ -35,6 +35,10 @@ class TestScanner(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_base_assets(path, expected_count=2)
 
+    def test_repository_symbol_file_has_all_607_inputs(self):
+        source = Path(__file__).resolve().parents[1] / "data" / "input" / "symbols_607.txt"
+        self.assertEqual(len(load_base_assets(source)), 607)
+
     def test_scan_retains_ineligible_mapping_and_scans_eligible_symbol(self):
         client = FakeClient()
         result = scan_universe(
@@ -48,6 +52,7 @@ class TestScanner(unittest.TestCase):
         self.assertEqual(len(result["all_symbol_stats"]), 2)
         self.assertEqual(client.kline_calls, [("BTCUSDT", 1000)])
         self.assertEqual(result["all_symbol_stats"][0]["valid_candles"], 7)
+        self.assertEqual(result["all_symbol_stats"][0]["data_status"], "SHORT_HISTORY")
         self.assertEqual(result["all_symbol_stats"][1]["scan_status"], "NOT_ELIGIBLE")
 
 
