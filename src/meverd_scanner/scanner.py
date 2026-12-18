@@ -119,6 +119,15 @@ def scan_universe(
                 time.sleep(wait)
             candles: list[Candle] = client.klines(item.resolved_symbol, limit=candle_limit)
             last_request_at = time.monotonic()
+            row["candles_received"] = len(candles)
+            row["data_status"] = (
+                "OK" if len(candles) == candle_limit
+                else ("NO_DATA" if not candles else "SHORT_HISTORY")
+            )
+            row["data_shortfall_reason"] = (
+                None if len(candles) == candle_limit
+                else ("NO_CANDLES_RETURNED" if not candles else "BINANCE_RETURNED_FEWER_THAN_REQUESTED_LIMIT")
+            )
             result = backtest_candles(
                 candles, sl_mode=sl_mode, as_of_time_ms=run_ms
             )
