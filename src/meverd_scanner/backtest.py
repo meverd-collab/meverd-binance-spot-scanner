@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from math import isfinite
 from typing import Iterable, Literal
 
+from .indicators.atr import calculate_atr
 from .indicators.ema import SLOW_EMA_PERIOD, calculate_ema20_ema50
 from .indicators.supertrend import calculate_supertrend
 from .signals import SL_MODES, calculate_stop_loss, calculate_take_profit
@@ -178,6 +179,7 @@ def backtest_candles(
     lows = [c.low for c in closed]
     closes = [c.close for c in closed]
     ema_fast, ema_slow = calculate_ema20_ema50(closes)
+    atr_values = calculate_atr(highs, lows, closes, atr_period)
     st = calculate_supertrend(highs, lows, closes, atr_period, supertrend_multiplier)
     # Match the MT5 report's warm-up boundary: max(stFirst + 1, EMA slow + 2).
     # The last fully closed candle may signal if the next candle is already
@@ -189,6 +191,10 @@ def backtest_candles(
 
     candidates: list[SignalTrade] = []
     for i in range(signal_start, last_signal_index + 1):
+        if atr_values[i] is None or atr_values[i] <= 0:
+            continue
+        if ema_fast[i] == 0 or ema_slow[i] == 0:
+            continue
         point = st[i]
         if not point.flipped or point.trend is None or point.value is None:
             continue
