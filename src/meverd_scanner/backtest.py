@@ -169,7 +169,9 @@ def backtest_candles(
     closes = [c.close for c in closed]
     ema_fast, ema_slow = calculate_ema20_ema50(closes)
     st = calculate_supertrend(highs, lows, closes, atr_period, supertrend_multiplier)
-    valid_count = sum(point.trend is not None for point in st)
+    # Count only bars actually eligible for signal evaluation (a next closed
+    # candle must exist for the next-open entry rule).
+    valid_count = sum(st[i].trend is not None for i in range(max(0, n - 1)))
 
     candidates: list[SignalTrade] = []
     # The signal candle must have a following CLOSED candle to define entry.
