@@ -52,16 +52,22 @@ signals:
   entry:
     timing: next_candle_open
   stop_loss:
-    buy: signal_candle_low
-    sell: signal_candle_high
+    # Selected manually in the GitHub Actions workflow at dispatch time.
+    default_mode: signal_candle
+    allowed_modes:
+      - supertrend_level_entry
+      - signal_candle
+    supertrend_level_entry:
+      reference: closed_signal_candle_supertrend_line
+    signal_candle:
+      buy: signal_candle_low
+      sell: signal_candle_high
   take_profit:
     risk_reward: 2.0
   same_candle_stop_and_target:
     resolution: stop_loss_first
 
 backtest:
-  # Exact trade sequencing and statistic definitions must be reconciled
-  # against the supplied MT5 reference source before implementation.
   one_trade_at_a_time: true
   allow_both_directions: true
   win_rate_filter:
