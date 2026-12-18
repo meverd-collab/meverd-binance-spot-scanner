@@ -2,65 +2,65 @@
 
 Last updated: 2026-12-18
 
-## Implementation status
+## Current implementation
 
 | Component | Status | Notes |
 |---|---|---|
-| Repository and specification | Complete | Public repo; files committed and read-back verified |
-| 607-symbol input | Complete | 607 unique base-asset tickers; original order retained |
-| EMA20/EMA50 | Implemented | MT5 first-close seed and recursive formula; tests authored, not executed |
-| True Range / SMA-ATR | Implemented | MT5-style first TR=0 and simple average; tests authored, not executed |
-| SuperTrend | Implemented | Uses recovered spec's initialization and band/flip rules; tests authored, not executed |
-| Stop-loss mode selection | Implemented in calculation layer | `supertrend_level_entry` and `signal_candle` |
-| Manual workflow input | Added | `workflow_dispatch` choice for SL mode; workflow validates inputs only |
-| Signal generation | Implemented | Closed-candle SuperTrend flips gated by EMA20/EMA50 |
-| Historical trade simulation | Implemented | Next-open entry; reference-compatible outcome start; SL-first tie; 1:2 target |
-| One-trade-at-a-time | Implemented | Overlapping signals retained in All Signals, excluded from Traded Signals |
-| Win-rate qualification | Implemented | Traded win rate must be strictly >40%; open outcomes excluded |
-| Unit tests | Authored | Not yet executed in a local Python environment |
-| Binance symbol mapping / candle retrieval | Not started | Public API only; requires separate approval before live requests |
-| Excel report | Not started | Must include all 607 mappings and valid-candle counts |
-| Full scanner workflow integration | Not started | Do not connect live scan until engine is complete and user approves |
+| Repository specification and configuration | Complete | Binance Spot, USDT, D1, ATR10/ST3, EMA20/EMA50 |
+| Input universe | Complete | 607 unique base-asset tickers; original order retained |
+| EMA20/EMA50 | Implemented | MT5 first-close seed and recursive formula |
+| True Range / SMA-ATR | Implemented | First TR=0; ATR first available at index=period, matching source |
+| SuperTrend | Implemented | MT5 band recurrence, initialization and flip rules |
+| MT5 signal warm-up | Implemented | `max(ATR period + 2, EMA slow + 2)`; index 52 for ATR10/EMA50 |
+| Selectable SL / 2R TP | Implemented | `supertrend_level_entry` and `signal_candle` |
+| Signal generation and trade simulation | Implemented | Closed-bar signal; next-open entry; current forming candle OHLC excluded from outcomes |
+| One-trade-at-a-time and statistics | Implemented | Separate All Signals / Traded Signals; strict >40% traded WR |
+| Binance Spot symbol mapping | Implemented | Every input retained with explicit eligibility reason |
+| Binance public daily kline client | Implemented | Up to 1,000 candles; no API key; retry and request pacing |
+| Excel report | Implemented | Five agreed sheets; valid candle count and short-history reasons |
+| Manual workflow integration | Implemented | Offline tests plus scanner; live API requires input YES |
+| Offline tests | Authored | Not yet executed in this session |
+| Live API scan | Not run | Requires explicit approval; no Binance calls made in this session |
+| GitHub Actions | Not run | No workflow execution performed in this session |
 
 ## Approved configuration
 
-- Binance Spot, quote asset USDT.
-- D1 candles, up to 1,000 per symbol.
+- Binance Spot, quote asset USDT; candidate pair BASEUSDT.
+- D1, up to 1,000 candles per symbol.
 - SuperTrend ATR 10, multiplier 3.
 - EMA20 and EMA50.
 - Buy: bullish SuperTrend flip plus EMA20 > EMA50.
 - Sell: bearish SuperTrend flip plus EMA20 < EMA50.
-- Closed candles only; entry at next candle open.
-- SL selected per manual run:
-  - `supertrend_level_entry`: SuperTrend line on the closed signal candle, carried forward to next-open entry.
-  - `signal_candle`: signal candle low for Buy / high for Sell.
-- TP 1:2; same-candle SL/TP tie resolves as SL first.
-- Outcome scan starts one candle after the entry candle, preserving the reference EA behavior.
-- One trade at a time per symbol; overlapping signals remain in all-signal statistics.
-- Qualification requires traded win rate >40%.
-- Recent signals: latest two days, qualifying symbols only.
-- Preserve all 607 input tickers and report ineligible/unavailable symbols with reasons.
+- MT5 signal warm-up begins at index 52 with ATR10/EMA50.
+- Signals use closed candles; next candle Open may be used for entry while that candle is forming. Its High/Low/Close are excluded from indicator and outcome calculations.
+- SL is selected per run: `supertrend_level_entry` or `signal_candle`.
+- TP 1:2; same-candle stop/target resolves as stop first.
+- Outcome scan starts one candle after entry candle.
+- One trade at a time per symbol; overlapping signals remain in All Signals.
+- Qualification requires Traded Win Rate strictly >40%; open trades excluded from denominator.
+- Recent signals: preceding 48 hours, qualifying symbols only.
+- Preserve all 607 tickers and report ineligible/unavailable symbols with reasons.
 
 ## Safety gates
 
-- Public market data only; no private exchange credentials.
-- No order placement or financial commitments.
-- No live API probe, full scan, GitHub Actions test run, schedule, or potentially costly execution without separate explicit approval.
-- Workflow currently accepts configuration inputs and validates/displays them only. It does not call Binance or execute the scanner.
+- Public market data only; no private credentials.
+- No orders, trading, purchases, transfers, or financial commitments.
 - No scheduled workflow.
+- Manual workflow has explicit `confirm_live_scan` choice. NO runs offline tests only; YES authorizes public Binance requests for that run.
+- No live API scan or Actions workflow has been run in this session. Do not claim test pass or scan success until actually executed.
 
-## Next steps
+## Next validation steps
 
-1. Execute and fix offline deterministic tests.
-2. Implement Binance symbol mapping and public candle retrieval after explicit live-data approval.
-3. Build the Excel workbook with the required five sheets.
-4. Wire workflow inputs to the completed scanner, with an explicit live-run gate.
-5. Run an end-to-end scan only after explicit approval.
+1. Run offline tests in a Python environment with `openpyxl` installed.
+2. Review test output and repair any failures.
+3. Only after explicit user approval, run the manual workflow with `confirm_live_scan=YES`.
+4. Verify the resulting Excel artifact and inspect mapping, candle counts, and sample signals against MT5.
 
 ## Change log
 
-- 2026-12-18: Added repository documentation, configuration, algorithm specification, and 607-symbol input.
-- 2026-12-18: Added EMA20/EMA50 implementation and unit tests.
-- 2026-12-18: Added MT5-style True Range/SMA-ATR and SuperTrend modules with tests.
-- 2026-12-18: Added two stop-loss modes, risk/target calculation, and manual workflow input.
-- 2026-12-18: Added offline signal generation, outcome simulation, overlap handling, performance statistics, and tests.
+- 2026-12-18: Added initial specification, configuration, and 607-symbol input.
+- 2026-12-18: Added EMA, ATR, SuperTrend, SL/TP and backtest engine.
+- 2026-12-18: Corrected backtest entry-price variable and initial bullish SuperTrend line.
+- 2026-12-18: Aligned ATR index and signal warm-up with recovered MT5 source.
+- 2026-12-18: Added current-forming-candle next-open entry handling without using its OHLC for outcomes.
+- 2026-12-18: Added Binance symbol mapping, public kline client, scan orchestration, Excel report, tests, and gated manual workflow.
