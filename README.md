@@ -32,7 +32,7 @@ The generated workbook contains:
 4. `Symbol_Mapping`
 5. `Run_Summary`
 
-It reports received, closed, and valid candles; both all/traded statistics; short-history reasons; selected SL mode; run time; and the exact recent-signal cutoff.
+It reports received, closed, and valid candles; both all/traded statistics; per-symbol mean and pooled win rates separately; short-history reasons; selected SL mode; run time; and the exact recent-signal cutoff.
 
 ## Safety and execution
 
@@ -60,7 +60,7 @@ PYTHONPATH=src python -m meverd_scanner.cli \
   --confirm-live-scan YES
 ```
 
-To validate offline without contacting Binance:
+To skip the live scan without contacting Binance (the command exits without network access):
 
 ```bash
 PYTHONPATH=src python -m meverd_scanner.cli \
