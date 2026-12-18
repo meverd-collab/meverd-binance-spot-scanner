@@ -160,6 +160,26 @@ def scan_universe(
             row.update({"scan_status": "ERROR", "error": str(exc)[:500]})
         all_stats.append(row)
 
+    def aggregate_rates(prefix: str) -> dict[str, Any]:
+        valid_rows = [row for row in all_stats if row.get(f"{prefix}_closed", 0) > 0]
+        total_closed = sum(row.get(f"{prefix}_closed", 0) for row in all_stats)
+        total_wins = sum(row.get(f"{prefix}_wins", 0) for row in all_stats)
+        mean_rate = (
+            sum(row[f"{prefix}_win_rate_pct"] for row in valid_rows) / len(valid_rows)
+            if valid_rows else None
+        )
+        pooled_rate = (100.0 * total_wins / total_closed) if total_closed else None
+        return {
+            f"mean_{prefix}_win_rate_pct": mean_rate,
+            f"pooled_{prefix}_win_rate_pct": pooled_rate,
+            f"symbols_with_{prefix}_closed_trades": len(valid_rows),
+            f"total_{prefix}_closed_trades": total_closed,
+        }
+
+    aggregate_stats = {}
+    aggregate_stats.update(aggregate_rates("traded"))
+    aggregate_stats.update(aggregate_rates("all"))
+
     return {
         "run_time_utc": run_time,
         "run_time_ms": run_ms,
@@ -172,6 +192,7 @@ def scan_universe(
         "api_error_count": api_errors,
         "qualified_count": len(qualified),
         "recent_signal_count": len(recent_signals),
+        "aggregate_stats": aggregate_stats,
         "mapping": [_mapping_dict(item) for item in mapping],
         "all_symbol_stats": all_stats,
         "qualified_symbols": qualified,
