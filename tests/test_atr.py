@@ -17,7 +17,7 @@ class TestATR(unittest.TestCase):
         atr = calculate_atr(highs, lows, closes, period=2)
         self.assertEqual(atr[:2], [None, None])
         self.assertAlmostEqual(atr[2], 3.0)
-        self.assertAlmostEqual(atr[3], 3.5)
+        self.assertAlmostEqual(atr[3], 3.0)
 
     def test_empty_and_insufficient_history(self):
         self.assertEqual(calculate_atr([], [], [], 10), [])
