@@ -1,0 +1,37 @@
+name: Manual Binance Spot Scanner
+
+on:
+  workflow_dispatch:
+    inputs:
+      sl_mode:
+        description: "Stop-loss calculation method for this run"
+        required: true
+        type: choice
+        default: signal_candle
+        options:
+          - supertrend_level_entry
+          - signal_candle
+      confirm_live_scan:
+        description: "Explicitly authorize public Binance API scan (YES required)"
+        required: true
+        type: choice
+        default: "NO"
+        options:
+          - "NO"
+          - "YES"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-run-options:
+    name: Validate manual run options
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show selected configuration
+        shell: bash
+        run: |
+          echo "Selected SL mode: ${{ inputs.sl_mode }}"
+          echo "Live scan authorization: ${{ inputs.confirm_live_scan }}"
+          echo "This workflow currently validates inputs only; scanner execution is not wired yet."
+          echo "No Binance API requests or trades are made by this workflow."
