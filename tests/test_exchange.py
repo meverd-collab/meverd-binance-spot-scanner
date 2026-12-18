@@ -56,7 +56,7 @@ class TestSymbolMapping(unittest.TestCase):
         self.assertEqual(result[1].reason, "INPUT_IS_QUOTE_ASSET_ONLY")
         self.assertEqual(result[2].reason, "NOT_TRADING")
         self.assertEqual(result[3].reason, "SPOT_TRADING_NOT_ALLOWED")
-        self.assertEqual(result[4].reason, "USDT_PAIR_NOT_LISTED")
+        self.assertEqual(result[4].reason, "QUOTE_ASSET_NOT_USDT")
         self.assertEqual(result[5].reason, "BASE_ASSET_NOT_FOUND")
 
     def test_607_inputs_are_never_silently_dropped(self):
