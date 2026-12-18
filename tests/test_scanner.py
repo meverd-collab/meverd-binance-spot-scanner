@@ -39,6 +39,19 @@ class TestScanner(unittest.TestCase):
         source = Path(__file__).resolve().parents[1] / "data" / "input" / "symbols_607.txt"
         self.assertEqual(len(load_base_assets(source)), 607)
 
+    def test_exchange_info_failure_still_preserves_every_input(self):
+        class BrokenClient:
+            def exchange_info(self):
+                raise RuntimeError("offline")
+        result = scan_universe(
+            ["BTC", "ETH", "SOL"], client=BrokenClient(),
+            sl_mode="signal_candle", as_of_time_ms=1_000,
+        )
+        self.assertEqual(len(result["mapping"]), 3)
+        self.assertEqual(len(result["all_symbol_stats"]), 3)
+        self.assertEqual(result["api_error_count"], 1)
+        self.assertTrue(all(row["mapping_status"] == "EXCHANGE_INFO_ERROR" for row in result["all_symbol_stats"]))
+
     def test_scan_retains_ineligible_mapping_and_scans_eligible_symbol(self):
         client = FakeClient()
         result = scan_universe(
