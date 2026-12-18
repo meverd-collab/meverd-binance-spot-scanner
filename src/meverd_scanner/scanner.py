@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .backtest import BacktestResult, Candle, backtest_candles
-from .exchange.binance import BinancePublicClient, SymbolMapping, map_base_assets
+from .exchange.binance import BinancePublicClient, SymbolMapping, map_base_assets, normalize_input_ticker
 from .signals import SL_MODES
 
 MAX_CANDLES = 1000
@@ -17,14 +17,15 @@ RECENT_WINDOW_MS = 2 * 24 * 60 * 60 * 1000
 
 
 def load_base_assets(path: str | Path, expected_count: int = 607) -> list[str]:
+    """Load tickers, removing BOM/outer whitespace and normalizing case only."""
     values = [
-        line.strip() for line in Path(path).read_text(encoding="utf-8").splitlines()
-        if line.strip() and not line.lstrip().startswith("#")
+        normalize_input_ticker(line) for line in Path(path).read_text(encoding="utf-8-sig").splitlines()
+        if line.strip() and not line.lstrip("\ufeff").lstrip().startswith("#")
     ]
     if len(values) != expected_count:
         raise ValueError(f"Expected {expected_count} input tickers; found {len(values)}")
     if len(set(values)) != len(values):
-        raise ValueError("Input ticker file contains duplicates")
+        raise ValueError("Input ticker file contains duplicates after normalization")
     return values
 
 
@@ -80,8 +81,8 @@ def scan_universe(
     except Exception as exc:
         exchange_info_error = str(exc)[:500]
         mapping = [
-            SymbolMapping(index, base, f"{base.strip().upper()}USDT", None, None, None,
-                          False, "EXCHANGE_INFO_ERROR")
+            SymbolMapping(index, base, f"{normalize_input_ticker(base)}USDT", None, None, None,
+                          False, "EXCHANGE_INFO_ERROR", normalize_input_ticker(base))
             for index, base in enumerate(base_assets, start=1)
         ]
 
@@ -97,6 +98,9 @@ def scan_universe(
         row: dict[str, Any] = {
             "input_index": item.input_index,
             "input_base_asset": item.input_base_asset,
+            "normalized_base_asset": item.normalized_base_asset,
+            "suggested_base_assets": item.suggested_base_assets,
+            "available_pairs": item.available_pairs,
             "symbol": item.resolved_symbol or item.candidate_pair,
             "mapping_status": item.reason,
             "scan_status": "ERROR" if exchange_info_error else ("NOT_ELIGIBLE" if not item.eligible else "PENDING"),
@@ -208,7 +212,9 @@ def scan_universe(
         "recent_signals": recent_signals,
         "methodology": [
             "Binance public Spot API; no API key or private endpoint.",
+            "Input tickers are BOM/whitespace/case normalized, then matched exactly against Binance baseAsset; no fuzzy auto-correction is applied.",
             "Only BASEUSDT symbols with TRADING status and Spot trading allowed are scanned.",
+            "Unmatched inputs include closest ticker suggestions and available active Spot pairs when the asset exists on Binance.",
             "At most 1,000 daily candles per eligible symbol; indicators use closed candles only.",
             "The next candle Open may be used for entry even if that candle is still forming; its OHLC is excluded from outcomes.",
             "SuperTrend ATR is SMA(TR, 10); EMA20/EMA50 use first-close seed and recursive EMA.",
