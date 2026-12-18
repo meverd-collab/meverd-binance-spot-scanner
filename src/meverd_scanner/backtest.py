@@ -246,7 +246,9 @@ def backtest_candles(
         selected = SignalTrade(**{**item.__dict__, "status": "traded"})
         finalized.append(selected)
         traded.append(selected)
-        busy_until = item.exit_index if item.exit_index is not None else n - 1
+        # An unresolved trade blocks every later signal, including a signal
+        # whose entry would be the current forming candle Open.
+        busy_until = item.exit_index if item.exit_index is not None else len(source)
 
     all_stats = _stats(finalized)
     traded_stats = _stats(traded)
