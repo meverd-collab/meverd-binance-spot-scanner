@@ -144,6 +144,17 @@ class TestBacktestInput(unittest.TestCase):
         self.assertEqual(trade.entry_price, 100)
         self.assertEqual(trade.outcome, "open")
 
+    def test_zero_atr_does_not_generate_signal(self):
+        rows = [candle(i, 100, 100, 100, 100) for i in range(60)]
+        points = [SuperTrendPoint(None, None, None, None, False) for _ in rows]
+        points[52] = SuperTrendPoint(100, "bullish", 100, 100, True)
+        fast = [2] * len(rows)
+        slow = [1] * len(rows)
+        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \\
+             patch("meverd_scanner.backtest.calculate_ema20_ema50", return_value=(fast, slow)):
+            result = backtest_candles(rows)
+        self.assertEqual(result.all_signals, ())
+
     def test_equal_ema_values_do_not_pass_signal_filter(self):
         rows = [candle(i, 100, 102, 98, 100) for i in range(60)]
         points = [SuperTrendPoint(None, None, None, None, False) for _ in rows]
