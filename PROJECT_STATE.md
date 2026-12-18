@@ -15,7 +15,7 @@ The repository is initialized. The first documentation commit has been created a
 | MT5 reference algorithm audit | Complete (draft spec) | SuperTrend_MA_WinRate_Report.mq5 audited; entry-candle outcome handling flagged for validation |
 | Binance symbol mapping | Pending | Must validate status, Spot eligibility, and quoteAsset=USDT |
 | Historical candle retrieval | Not started | Public market-data endpoints only; no live probe without separate approval |
-| Indicator and signal engine | Not started | Must match the audited MT5 calculation rules |
+| EMA20/EMA50 implementation | Complete | MT5-compatible first-close seed and recursive formula implemented with offline unit tests |\n| ATR/SuperTrend and signal engine | Not started | Separate next implementation stage |
 | Historical outcome/statistics engine | Not started | Includes one-trade-at-a-time behavior and SL-first tie handling |
 | Excel report | Not started | Must include actual valid-candle count per symbol |
 | Manual workflow | Not started | Requires separate explicit approval |
@@ -52,7 +52,7 @@ The repository is initialized. The first documentation commit has been created a
 
 1. Preserve and validate the recovered 607-entry base-asset ticker file.
 2. Implement Binance Spot mapping for each BASEUSDT candidate, preserving every input and recording unsupported entries.
-3. Build offline/unit-testable calculations against the algorithm specification, including the entry-candle compatibility test.
+3. Implement and test ATR/SuperTrend, then signal generation and trade simulation.
 4. Implement historical data retrieval with rate-limit and retry controls only after approval for live access.
 5. Generate and validate the Excel workbook.
 6. Propose a manual GitHub Actions workflow for review; do not enable or run it without approval.
@@ -63,4 +63,4 @@ The repository is initialized. The first documentation commit has been created a
 
 - 2026-12-18: Created and verified the initial README.md.
 - 2026-12-18: Added this project-state record.
-- 2026-12-18: Added scanner configuration, algorithm specification, .gitignore, and the recovered 607-ticker input list.
+- 2026-12-18: Added scanner configuration, algorithm specification, .gitignore, and the recovered 607-ticker input list.\n- 2026-12-18: Implemented MT5-compatible EMA20/EMA50 calculations and offline unit tests.
