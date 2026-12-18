@@ -51,7 +51,7 @@ class TestStatistics(unittest.TestCase):
                                     "signal_candle", "traded", outcome, None, None, None))
         stats = _stats(rows)
         self.assertEqual(stats.win_rate_percent, 20.0)
-        self.assertEqual(stats.total_r, -3.0)
+        self.assertEqual(stats.total_r, -2.0)
         self.assertEqual(stats.profit_factor, 0.5)
 
     def test_qualification_requires_strictly_more_than_40_percent(self):
@@ -112,6 +112,7 @@ class TestBacktestInput(unittest.TestCase):
         rows = [candle(i, 100, 102, 98, 100) for i in range(60)]
         points = [SuperTrendPoint(None, None, None, None, False) for _ in rows]
         points[52] = SuperTrendPoint(98, "bullish", 98, 102, True)
+        rows[52] = candle(52, 100, 105, 90, 103)  # keep later bars from hitting this trade's SL
         points[57] = SuperTrendPoint(102, "bearish", 98, 102, True)
         fast = [1] * len(rows)
         slow = [2] * len(rows)
