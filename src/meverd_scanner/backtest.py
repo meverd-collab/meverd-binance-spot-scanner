@@ -90,6 +90,13 @@ def _validate_candles(candles: Iterable[Candle]) -> list[Candle]:
     return rows
 
 
+def qualifies_by_win_rate(stats: PerformanceStats, threshold_percent: float = 40.0) -> bool:
+    """A symbol qualifies only when closed-trade win rate is strictly above threshold."""
+    if not isfinite(float(threshold_percent)):
+        raise ValueError("win-rate threshold must be finite")
+    return stats.win_rate_percent is not None and stats.win_rate_percent > threshold_percent
+
+
 def _stats(items: Iterable[SignalTrade]) -> PerformanceStats:
     rows = list(items)
     wins = sum(x.outcome == "win" for x in rows)
@@ -159,7 +166,6 @@ def backtest_candles(
 
     highs = [c.high for c in closed]
     lows = [c.low for c in closed]
-    opens = [c.open for c in closed]
     closes = [c.close for c in closed]
     ema_fast, ema_slow = calculate_ema20_ema50(closes)
     st = calculate_supertrend(highs, lows, closes, atr_period, supertrend_multiplier)
@@ -229,10 +235,7 @@ def backtest_candles(
 
     all_stats = _stats(finalized)
     traded_stats = _stats(traded)
-    qualifies = (
-        traded_stats.win_rate_percent is not None
-        and traded_stats.win_rate_percent > win_rate_threshold_percent
-    )
+    qualifies = qualifies_by_win_rate(traded_stats, win_rate_threshold_percent)
     return BacktestResult(
         candles_received=len(source),
         closed_candles=n,
