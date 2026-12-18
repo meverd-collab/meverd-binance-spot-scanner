@@ -17,9 +17,9 @@ Last updated: 2026-12-18
 | One-trade-at-a-time and statistics | Implemented | Separate All Signals / Traded Signals; strict >40% traded WR |
 | Binance Spot symbol mapping | Implemented | Every input retained with explicit eligibility reason |
 | Binance public daily kline client | Implemented | Up to 1,000 candles; no API key; retry and request pacing |
-| Excel report | Implemented | Five agreed sheets; valid candle count and short-history reasons |
+| Excel report | Implemented | Five agreed sheets; valid candle count, short-history reasons, mean and pooled win rates |
 | Manual workflow integration | Implemented | Offline tests plus scanner; live API requires input YES |
-| Offline tests | Authored | Not yet executed in this session |
+| Offline tests | Authored | Includes ATR/EMA/SuperTrend, signals, backtest, mapping, scanner, and Excel tests; not yet executed in this session |
 | Live API scan | Not run | Requires explicit approval; no Binance calls made in this session |
 | GitHub Actions | Not run | No workflow execution performed in this session |
 
