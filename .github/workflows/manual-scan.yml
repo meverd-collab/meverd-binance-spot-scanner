@@ -24,14 +24,43 @@ permissions:
   contents: read
 
 jobs:
-  validate-run-options:
-    name: Validate manual run options
+  scan:
+    name: Offline validation and optional read-only scan
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     steps:
-      - name: Show selected configuration
-        shell: bash
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install report dependency
+        run: python -m pip install -r requirements.txt
+
+      - name: Run offline tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -v
+
+      - name: Run scanner (public API requires YES)
+        env:
+          PYTHONPATH: src
+          SL_MODE: ${{ inputs.sl_mode }}
+          CONFIRM_LIVE_SCAN: ${{ inputs.confirm_live_scan }}
         run: |
-          echo "Selected SL mode: ${{ inputs.sl_mode }}"
-          echo "Live scan authorization: ${{ inputs.confirm_live_scan }}"
-          echo "This workflow currently validates inputs only; scanner execution is not wired yet."
-          echo "No Binance API requests or trades are made by this workflow."
+          python -m meverd_scanner.cli \
+            --sl-mode "$SL_MODE" \
+            --confirm-live-scan "$CONFIRM_LIVE_SCAN"
+
+      - name: Upload Excel report
+        if: ${{ inputs.confirm_live_scan == 'YES' && success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: meverd-binance-spot-scan
+          path: reports/*.xlsx
+          if-no-files-found: error
+          retention-days: 7
