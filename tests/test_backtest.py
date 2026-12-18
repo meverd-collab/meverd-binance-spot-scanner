@@ -110,6 +110,12 @@ class TestBacktestInput(unittest.TestCase):
         self.assertEqual(result.all_signals[1].status, "skipped_busy")
         self.assertEqual(result.traded_signals[0].outcome, "win")
 
+    def test_mt5_ema_warmup_boundary_controls_valid_candle_count(self):
+        rows = [candle(i, 100, 102, 98, 101) for i in range(60)]
+        result = backtest_candles(rows)
+        # signal_start=max(ATR10+2, EMA50+2)=52; signal bars 52..58.
+        self.assertEqual(result.valid_candles, 7)
+
     def test_invalid_sl_mode(self):
         with self.assertRaises(ValueError):
             backtest_candles([], sl_mode="other")
