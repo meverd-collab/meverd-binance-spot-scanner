@@ -22,7 +22,7 @@ def main() -> int:
         print("Live scan was not authorized. No Binance requests were made.")
         return 0
 
-    assets = load_base_assets(args.symbols, expected_count=607)
+    assets = load_base_assets(args.symbols, expected_count=606)
     client = BinancePublicClient()
     scan = scan_universe(assets, client=client, sl_mode=args.sl_mode)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
