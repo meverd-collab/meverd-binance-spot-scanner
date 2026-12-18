@@ -11,6 +11,7 @@ class TestExcelReport(unittest.TestCase):
     def test_workbook_contains_five_agreed_sheets(self):
         scan = {
             "run_time_utc": "2026-12-18T00:00:00+00:00",
+            "recent_cutoff_utc": "2026-12-16T00:00:00+00:00",
             "sl_mode": "signal_candle",
             "candle_limit": 1000,
             "input_count": 607,
