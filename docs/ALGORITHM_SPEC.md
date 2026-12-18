@@ -124,7 +124,7 @@ Preserve core measures: Bars Counted, Signals All, Signals Traded, Traded Closed
 
 ## 8. Candle count and lookback
 
-Request at most 1,000 daily candles per symbol. Report candles received, fully closed candles available, valid candles actually evaluated for signal generation, and any shortfall/data-quality reason. Bars Counted is the signal-evaluation bar count, not simply downloaded candle count.
+Request at most 1,000 daily candles per symbol. Retain the newest in-progress candle only as a possible next-open entry source; never use its High/Low/Close in indicators or trade-outcome checks. Report candles received, fully closed candles available, valid candles actually evaluated for signal generation, and any shortfall/data-quality reason. Bars Counted follows the reference warm-up boundary and counts signal-evaluation bars, not simply downloaded candle count.
 
 ## 9. Recent signals
 
