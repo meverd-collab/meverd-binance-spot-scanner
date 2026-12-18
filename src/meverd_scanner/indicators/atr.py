@@ -41,6 +41,8 @@ def calculate_atr(
         raise ValueError("period must be a positive integer")
     tr = calculate_true_range(highs, lows, closes)
     out: list[float | None] = [None] * len(tr)
-    for i in range(period - 1, len(tr)):
+    # The MT5 source first emits ATR at index `period` because its rolling
+    # sum contains TR[1] through TR[period]; TR[0] is the initial zero.
+    for i in range(period, len(tr)):
         out[i] = sum(tr[i - period + 1 : i + 1]) / period
     return out
