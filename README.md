@@ -25,7 +25,7 @@ A read-only market scanner for Binance Spot USDT markets. The project is intende
 
 ## Symbol universe and mapping
 
-- Input universe: the user's fixed list of 607 symbols.
+- Input universe: the user's fixed list of 607 base-asset tickers, preserved in original order.
 - Validate each requested symbol against Binance Spot exchange information.
 - Accept only active Spot symbols whose quote asset is USDT.
 - Record unavailable, inactive, or non-USDT symbols in a mapping/report output; do not silently discard them.
