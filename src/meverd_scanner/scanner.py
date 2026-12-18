@@ -88,6 +88,8 @@ def scan_universe(
             "symbol": item.resolved_symbol or item.candidate_pair,
             "mapping_status": item.reason,
             "scan_status": "NOT_ELIGIBLE" if not item.eligible else "PENDING",
+            "data_status": "NOT_REQUESTED",
+            "data_shortfall_reason": None,
             "candles_received": 0,
             "closed_candles": 0,
             "valid_candles": 0,
@@ -110,6 +112,8 @@ def scan_universe(
             scanned += 1
             row.update({
                 "scan_status": "SCANNED",
+                "data_status": "OK" if result.candles_received == candle_limit else ("NO_DATA" if result.candles_received == 0 else "SHORT_HISTORY"),
+                "data_shortfall_reason": None if result.candles_received == candle_limit else ("NO_CANDLES_RETURNED" if result.candles_received == 0 else "BINANCE_RETURNED_FEWER_THAN_REQUESTED_LIMIT"),
                 "candles_received": result.candles_received,
                 "closed_candles": result.closed_candles,
                 "valid_candles": result.valid_candles,
@@ -146,6 +150,7 @@ def scan_universe(
     return {
         "run_time_utc": run_time,
         "run_time_ms": run_ms,
+        "recent_cutoff_utc": _utc(run_ms - RECENT_WINDOW_MS),
         "sl_mode": sl_mode,
         "candle_limit": candle_limit,
         "input_count": len(base_assets),
