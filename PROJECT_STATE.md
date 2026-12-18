@@ -22,9 +22,9 @@ Last updated: 2026-12-18
 | Binance public daily kline client | Implemented | Up to 1,000 candles; no API key; retry and request pacing |
 | Excel report | Implemented | Five agreed sheets; mapping now includes normalized ticker, suggestions, and available pairs |
 | Manual workflow integration | Implemented | Offline tests plus scanner; live API requires input YES |
-| Offline tests | Authored | Includes normalization, exact asset matching, ticker suggestions, mapping, scanner, and Excel tests; not run in this change |
+| Offline tests | 47 passed on 2026-12-18; final fallback-path regression test added and pending rerun | Includes normalization, exact asset matching, ticker suggestions, mapping, scanner, and Excel tests |
 | Live API scan | Not run | Requires explicit approval; no Binance calls made |
-| GitHub Actions | Not run | No workflow execution performed |
+| GitHub Actions | Offline validation only | Latest completed run on prior PR head passed 47/47 tests; final fallback-path regression test requires a fresh offline run |
 
 ## Approved configuration
 
@@ -57,9 +57,9 @@ Last updated: 2026-12-18
 
 ## Next validation steps
 
-1. Run offline tests in a Python environment with openpyxl installed.
-2. Review test output and repair any failures.
-3. Only after explicit user approval, run the manual workflow with confirm_live_scan=YES.
+1. Run the manual workflow with confirm_live_scan=NO to validate the final fallback-path regression test; this must make no Binance requests.
+2. Review the complete test output and repair any failures.
+3. Only after separate explicit user approval, run the manual workflow with confirm_live_scan=YES.
 4. Verify the resulting Excel artifact and inspect ticker diagnostics, mapping, candle counts, and sample signals against MT5.
 
 ## Change log
@@ -71,3 +71,5 @@ Last updated: 2026-12-18
 - 2026-12-18: Added current-forming-candle next-open entry handling without using its OHLC for outcomes.
 - 2026-12-18: Added Binance symbol mapping, public kline client, scan orchestration, Excel report, tests, and gated manual workflow.
 - 2026-12-18: Added normalized input ticker validation against Binance exchangeInfo, safe ticker suggestions, and active-pair diagnostics; no automatic ticker substitutions.
+
+- 2026-12-18: Preserved INVALID_INPUT_FORMAT and INVALID_INPUT candidate reporting when Binance exchangeInfo is unavailable; added an offline regression test. Final test rerun pending.
