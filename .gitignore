@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Local inputs and sensitive data
+secrets/
+*.key
+*.pem
+credentials.*
+token.*
+
+# Generated reports and runtime data
+reports/
+output/
+artifacts/
+*.xlsx
+*.csv
+*.log
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
