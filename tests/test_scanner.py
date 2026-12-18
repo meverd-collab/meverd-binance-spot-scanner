@@ -29,9 +29,9 @@ class TestScanner(unittest.TestCase):
     def test_load_base_assets_enforces_count_and_uniqueness(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "symbols.txt"
-            path.write_text("# comment\\nBTC\\nETH\\n", encoding="utf-8")
+            path.write_text("# comment\nBTC\nETH\n", encoding="utf-8")
             self.assertEqual(load_base_assets(path, expected_count=2), ["BTC", "ETH"])
-            path.write_text("BTC\\nBTC\\n", encoding="utf-8")
+            path.write_text("BTC\nBTC\n", encoding="utf-8")
             with self.assertRaises(ValueError):
                 load_base_assets(path, expected_count=2)
 
