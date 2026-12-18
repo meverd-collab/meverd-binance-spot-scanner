@@ -120,10 +120,12 @@ def _stats(items: Iterable[SignalTrade]) -> PerformanceStats:
 
 
 def _resolve_outcome(
-    candles: list[Candle], side: Side, entry_index: int, stop: float, target: float
+    candles: list[Candle], side: Side, entry_index: int, stop: float, target: float,
+    last_closed_index: int | None = None,
 ) -> tuple[Outcome, int | None, float | None, float | None]:
-    """Resolve from entry_index + 1, matching the reference EA compatibility rule."""
-    for index in range(entry_index + 1, len(candles)):
+    """Resolve from entry_index + 1, using only fully closed outcome candles."""
+    final_index = len(candles) - 1 if last_closed_index is None else min(last_closed_index, len(candles) - 1)
+    for index in range(entry_index + 1, final_index + 1):
         candle = candles[index]
         if side == "buy":
             stop_hit = candle.low <= stop
@@ -158,7 +160,14 @@ def backtest_candles(
     if not isfinite(float(win_rate_threshold_percent)):
         raise ValueError("win-rate threshold must be finite")
     source = _validate_candles(candles)
-    closed = [c for c in source if as_of_time_ms is None or c.close_time <= as_of_time_ms]
+    if as_of_time_ms is None:
+        last_closed_index = len(source) - 1
+    else:
+        closed_positions = [i for i, candle in enumerate(source) if candle.close_time <= as_of_time_ms]
+        last_closed_index = max(closed_positions) if closed_positions else -1
+        if any(source[i].close_time <= as_of_time_ms for i in range(last_closed_index + 1, len(source))):
+            raise ValueError("closed candles must form a chronological prefix")
+    closed = source[: last_closed_index + 1]
     n = len(closed)
     if n == 0:
         empty = _stats([])
@@ -167,17 +176,18 @@ def backtest_candles(
     highs = [c.high for c in closed]
     lows = [c.low for c in closed]
     closes = [c.close for c in closed]
-    opens = [c.open for c in closed]
     ema_fast, ema_slow = calculate_ema20_ema50(closes)
     st = calculate_supertrend(highs, lows, closes, atr_period, supertrend_multiplier)
     # Match the MT5 report's warm-up boundary: max(stFirst + 1, EMA slow + 2).
-    # The final candle is reserved as the next-open entry candle, so signals
-    # are evaluated only through index n-2.
+    # The last fully closed candle may signal if the next candle is already
+    # present: its open is known even when that entry candle is still forming.
+    # The final source row is the next-open entry candidate when incomplete.
     signal_start = max(atr_period + 2, SLOW_EMA_PERIOD + 2)
-    valid_count = max(0, (n - 1) - signal_start)
+    last_signal_index = min(last_closed_index, len(source) - 2)
+    valid_count = max(0, last_signal_index - signal_start + 1)
 
     candidates: list[SignalTrade] = []
-    for i in range(signal_start, max(signal_start, n - 1)):
+    for i in range(signal_start, last_signal_index + 1):
         point = st[i]
         if not point.flipped or point.trend is None or point.value is None:
             continue
@@ -190,7 +200,7 @@ def backtest_candles(
             continue
 
         entry_index = i + 1
-        entry_price = opens[entry_index]
+        entry_price = source[entry_index].open
         try:
             stop = calculate_stop_loss(
                 side, sl_mode, signal_low=closed[i].low,
@@ -200,7 +210,7 @@ def backtest_candles(
         except ValueError as exc:
             candidates.append(SignalTrade(
                 signal_index=i, entry_index=entry_index, side=side,
-                signal_time=closed[i].close_time, entry_time=closed[entry_index].open_time,
+                signal_time=closed[i].close_time, entry_time=source[entry_index].open_time,
                 entry_price=entry_price, stop_loss=None, take_profit=None,
                 sl_mode=sl_mode, status="invalid_risk", outcome="invalid",
                 exit_index=None, exit_price=None, outcome_r=None, reason=str(exc),
@@ -208,11 +218,11 @@ def backtest_candles(
             continue
 
         outcome, exit_index, exit_price, outcome_r = _resolve_outcome(
-            closed, side, entry_index, stop, target
+            source, side, entry_index, stop, target, last_closed_index
         )
         candidates.append(SignalTrade(
             signal_index=i, entry_index=entry_index, side=side,
-            signal_time=closed[i].close_time, entry_time=closed[entry_index].open_time,
+            signal_time=closed[i].close_time, entry_time=source[entry_index].open_time,
             entry_price=entry_price, stop_loss=stop, take_profit=target,
             sl_mode=sl_mode, status="skipped_busy", outcome=outcome,
             exit_index=exit_index, exit_price=exit_price, outcome_r=outcome_r,
