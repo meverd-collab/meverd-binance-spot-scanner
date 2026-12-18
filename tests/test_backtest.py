@@ -108,6 +108,22 @@ class TestBacktestInput(unittest.TestCase):
         self.assertEqual(result.all_signals[1].status, "skipped_busy")
         self.assertEqual(result.traded_signals[0].outcome, "win")
 
+    def test_unresolved_trade_blocks_all_later_signals(self):
+        rows = [candle(i, 100, 102, 98, 100) for i in range(60)]
+        points = [SuperTrendPoint(None, None, None, None, False) for _ in rows]
+        points[52] = SuperTrendPoint(98, "bullish", 98, 102, True)
+        points[57] = SuperTrendPoint(102, "bearish", 98, 102, True)
+        fast = [1] * len(rows)
+        slow = [2] * len(rows)
+        fast[52], slow[52] = 2, 1
+        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \\
+             patch("meverd_scanner.backtest.calculate_ema20_ema50", return_value=(fast, slow)):
+            result = backtest_candles(rows)
+        self.assertEqual(len(result.all_signals), 2)
+        self.assertEqual(len(result.traded_signals), 1)
+        self.assertEqual(result.all_signals[0].outcome, "open")
+        self.assertEqual(result.all_signals[1].status, "skipped_busy")
+
     def test_latest_closed_signal_can_enter_at_forming_candle_open_only(self):
         rows = [candle(i, 100, 102, 98, 100) for i in range(60)]
         rows[58] = candle(58, 100, 105, 95, 103)
