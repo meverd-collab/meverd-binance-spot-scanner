@@ -10,13 +10,13 @@ project:
 
 universe:
   source: data/input/symbols_607.txt
-  expected_symbol_count: 607
+  expected_symbol_count: 607\n  input_type: base_asset_ticker\n  candidate_pair_rule: BASE + USDT
   process_all_input_symbols: true
   do_not_silently_drop_symbols: true
   mapping_report: symbol_mapping.xlsx
   require_status: TRADING
   require_spot_trading_allowed: true
-  require_quote_asset: USDT
+  require_quote_asset: USDT\n  preserve_original_ticker: true
 
 market_data:
   provider: binance_public_spot_api
