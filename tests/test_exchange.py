@@ -1,0 +1,54 @@
+import unittest
+from unittest.mock import patch
+
+from meverd_scanner.exchange.binance import BinancePublicClient, map_base_assets
+
+
+class TestSymbolMapping(unittest.TestCase):
+    def test_all_inputs_are_preserved_with_explicit_reasons(self):
+        assets = ["BTC", "USDT", "OLD", "NOSPOT", "WRONG", "MISSING"]
+        info = {"symbols": [
+            {"symbol": "BTCUSDT", "baseAsset": "BTC", "quoteAsset": "USDT",
+             "status": "TRADING", "isSpotTradingAllowed": True},
+            {"symbol": "OLDUSDT", "baseAsset": "OLD", "quoteAsset": "USDT",
+             "status": "BREAK", "isSpotTradingAllowed": True},
+            {"symbol": "NOSPOTUSDT", "baseAsset": "NOSPOT", "quoteAsset": "USDT",
+             "status": "TRADING", "isSpotTradingAllowed": False},
+            {"symbol": "WRONGUSDT", "baseAsset": "WRONG", "quoteAsset": "BUSD",
+             "status": "TRADING", "isSpotTradingAllowed": True},
+        ]}
+        result = map_base_assets(assets, info)
+        self.assertEqual(len(result), len(assets))
+        self.assertEqual([x.input_base_asset for x in result], assets)
+        self.assertTrue(result[0].eligible)
+        self.assertEqual(result[1].reason, "PAIR_NOT_LISTED")
+        self.assertEqual(result[2].reason, "NOT_TRADING")
+        self.assertEqual(result[3].reason, "SPOT_TRADING_NOT_ALLOWED")
+        self.assertEqual(result[4].reason, "QUOTE_ASSET_NOT_USDT")
+        self.assertEqual(result[5].reason, "PAIR_NOT_LISTED")
+
+    def test_607_inputs_are_never_silently_dropped(self):
+        assets = [f"COIN{i}" for i in range(607)]
+        result = map_base_assets(assets, {"symbols": []})
+        self.assertEqual(len(result), 607)
+        self.assertTrue(all(not row.eligible for row in result))
+
+
+class TestBinanceClient(unittest.TestCase):
+    def test_klines_are_parsed_to_candles(self):
+        client = BinancePublicClient()
+        raw = [[1000, "10", "12", "9", "11", "100", 1999, "0", 5, "0", "0", "0"]]
+        with patch.object(client, "_get_json", return_value=raw):
+            candles = client.klines("BTCUSDT", limit=1)
+        self.assertEqual(len(candles), 1)
+        self.assertEqual(candles[0].open_time, 1000)
+        self.assertEqual(candles[0].close_time, 1999)
+        self.assertEqual(candles[0].open, 10.0)
+
+    def test_kline_limit_cannot_exceed_binance_maximum(self):
+        with self.assertRaises(ValueError):
+            BinancePublicClient().klines("BTCUSDT", limit=1001)
+
+
+if __name__ == "__main__":
+    unittest.main()
