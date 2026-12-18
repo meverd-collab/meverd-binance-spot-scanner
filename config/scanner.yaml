@@ -12,9 +12,13 @@ universe:
   source: data/input/symbols_607.txt
   expected_symbol_count: 607
   input_type: base_asset_ticker
+  normalization: strip_utf8_bom_and_outer_whitespace_then_uppercase
+  identity_source: binance_exchange_info_baseAsset
   candidate_pair_rule: BASE + USDT
   process_all_input_symbols: true
   do_not_silently_drop_symbols: true
+  fuzzy_suggestions_only: true
+  never_auto_correct_tickers: true
   mapping_report: symbol_mapping.xlsx
   require_status: TRADING
   require_spot_trading_allowed: true
@@ -57,7 +61,6 @@ signals:
   entry:
     timing: next_candle_open
   stop_loss:
-    # Selected manually in the GitHub Actions workflow at dispatch time.
     default_mode: signal_candle
     allowed_modes:
       - supertrend_level_entry
@@ -87,6 +90,8 @@ output:
   format: xlsx
   include_symbol_mapping: true
   include_unsupported_symbol_reasons: true
+  include_ticker_suggestions: true
+  include_available_pairs: true
   include_actual_valid_candles: true
   include_historical_statistics: true
   include_recent_signals_for_qualified_symbols_only: true
