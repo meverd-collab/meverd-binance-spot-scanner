@@ -99,7 +99,7 @@ class TestBacktestInput(unittest.TestCase):
         fast = [1] * len(rows)
         slow = [2] * len(rows)
         fast[52], slow[52] = 2, 1
-        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \\
+        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \
              patch("meverd_scanner.backtest.calculate_ema20_ema50", return_value=(fast, slow)):
             result = backtest_candles(rows, sl_mode="signal_candle")
         self.assertEqual(len(result.all_signals), 2)
@@ -116,7 +116,7 @@ class TestBacktestInput(unittest.TestCase):
         fast = [1] * len(rows)
         slow = [2] * len(rows)
         fast[52], slow[52] = 2, 1
-        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \\
+        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \
              patch("meverd_scanner.backtest.calculate_ema20_ema50", return_value=(fast, slow)):
             result = backtest_candles(rows)
         self.assertEqual(len(result.all_signals), 2)
@@ -132,7 +132,7 @@ class TestBacktestInput(unittest.TestCase):
         points[58] = SuperTrendPoint(98, "bullish", 98, 102, True)
         fast = [2] * 59
         slow = [1] * 59
-        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \\
+        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \
              patch("meverd_scanner.backtest.calculate_ema20_ema50", return_value=(fast, slow)):
             result = backtest_candles(rows, sl_mode="signal_candle", as_of_time_ms=58_999)
         self.assertEqual(result.candles_received, 60)
@@ -150,7 +150,7 @@ class TestBacktestInput(unittest.TestCase):
         points[52] = SuperTrendPoint(100, "bullish", 100, 100, True)
         fast = [2] * len(rows)
         slow = [1] * len(rows)
-        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \\
+        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \
              patch("meverd_scanner.backtest.calculate_ema20_ema50", return_value=(fast, slow)):
             result = backtest_candles(rows)
         self.assertEqual(result.all_signals, ())
@@ -160,7 +160,7 @@ class TestBacktestInput(unittest.TestCase):
         points = [SuperTrendPoint(None, None, None, None, False) for _ in rows]
         points[52] = SuperTrendPoint(98, "bullish", 98, 102, True)
         equal = [1] * len(rows)
-        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \\
+        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \
              patch("meverd_scanner.backtest.calculate_ema20_ema50", return_value=(equal, equal)):
             result = backtest_candles(rows)
         self.assertEqual(result.all_signals, ())
