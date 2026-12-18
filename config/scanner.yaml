@@ -29,6 +29,11 @@ market_data:
   interval: 1d
   max_candles_per_symbol: 1000
   use_closed_candles_only: true
+  allow_forming_candle_open_for_entry: true
+  exclude_forming_candle_ohlc_from_indicators_and_outcomes: true
+  request_interval_seconds: 0.12
+  retry_attempts: 3
+  retry_http_statuses: [418, 429]
   api_key_required: false
   live_probe_requires_explicit_approval: true
 
