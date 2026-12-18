@@ -37,7 +37,7 @@ For candle index i (chronological order), the source calculates:
 - First candle: TR = 0.
 - Subsequent candles: TR = max(High[i], Close[i-1]) - min(Low[i], Close[i-1]).
 - ATR is a simple moving average of the latest 10 True Range values.
-- ATR is unavailable until a full 10-value TR window exists.
+- The rolling ATR first becomes available at zero-based index 10; because TR[0]=0, that first value averages TR[1] through TR[10]. Subsequent values use the latest 10 TR values.
 
 This is the source's SMA-of-TR behavior, not Wilder's recursive ATR smoothing.
 
@@ -70,7 +70,7 @@ A Buy event is a bearish-to-bullish trend flip. A Sell event is a bullish-to-bea
 
 ## 3. Signal conditions
 
-Evaluate only fully closed daily candles.
+Evaluate only fully closed daily candles. Match the reference EA warm-up boundary: `sigFirst = max(stFirst + 1, EMA_slow_period + 2)`, where `stFirst = ATR_period + 1`. With ATR10 and EMA50, signal evaluation begins at zero-based index 52.
 - Buy: bullish SuperTrend flip AND EMA20 > EMA50 on the signal candle.
 - Sell: bearish SuperTrend flip AND EMA20 < EMA50 on the signal candle.
 - Equality does not pass either EMA filter.
