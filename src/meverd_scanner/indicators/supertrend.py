@@ -56,7 +56,7 @@ def calculate_supertrend(
     prev_upper = float(basic_upper[start])
     prev_lower = float(basic_lower[start])
     trend = "bullish"
-    points[start] = SuperTrendPoint(prev_upper, trend, prev_upper, prev_lower, False)
+    points[start] = SuperTrendPoint(prev_lower, trend, prev_upper, prev_lower, False)
 
     for i in range(start + 1, n):
         bu = basic_upper[i]
