@@ -11,6 +11,7 @@ class TestSuperTrend(unittest.TestCase):
         result = calculate_supertrend(highs, lows, closes, atr_period=2, multiplier=1.0)
         self.assertTrue(all(p.trend is None for p in result[:3]))
         self.assertEqual(result[3].trend, "bullish")
+        self.assertEqual(result[3].value, result[3].final_upper)
         self.assertFalse(result[3].flipped)
 
     def test_bullish_to_bearish_flip(self):
@@ -20,6 +21,7 @@ class TestSuperTrend(unittest.TestCase):
         result = calculate_supertrend(highs, lows, closes, atr_period=2, multiplier=1.0)
         self.assertEqual(result[3].trend, "bullish")
         self.assertEqual(result[5].trend, "bearish")
+        self.assertEqual(result[5].value, result[5].final_lower)
         self.assertTrue(result[5].flipped)
 
     def test_length_mismatch_and_bad_multiplier(self):
