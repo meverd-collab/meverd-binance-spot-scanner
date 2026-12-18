@@ -152,8 +152,9 @@ def backtest_candles(
 ) -> BacktestResult:
     """Generate signals and simulate both all-signal and non-overlapping trades.
 
-    If as_of_time_ms is supplied, candles with close_time > as_of_time_ms are
-    removed. A signal needs a following closed candle for its next-open entry.
+    If as_of_time_ms is supplied, indicators use only candles closed by that
+    time. The next candle may still be forming: its Open is a valid entry price,
+    but its High/Low/Close are never used for indicators or outcome resolution.
     """
     if sl_mode not in SL_MODES:
         raise ValueError(f"sl_mode must be one of {SL_MODES}")
