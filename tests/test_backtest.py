@@ -128,6 +128,16 @@ class TestBacktestInput(unittest.TestCase):
         self.assertEqual(trade.entry_price, 100)
         self.assertEqual(trade.outcome, "open")
 
+    def test_equal_ema_values_do_not_pass_signal_filter(self):
+        rows = [candle(i, 100, 102, 98, 100) for i in range(60)]
+        points = [SuperTrendPoint(None, None, None, None, False) for _ in rows]
+        points[52] = SuperTrendPoint(98, "bullish", 98, 102, True)
+        equal = [1] * len(rows)
+        with patch("meverd_scanner.backtest.calculate_supertrend", return_value=points), \\
+             patch("meverd_scanner.backtest.calculate_ema20_ema50", return_value=(equal, equal)):
+            result = backtest_candles(rows)
+        self.assertEqual(result.all_signals, ())
+
     def test_mt5_ema_warmup_boundary_controls_valid_candle_count(self):
         rows = [candle(i, 100, 102, 98, 101) for i in range(60)]
         result = backtest_candles(rows)
