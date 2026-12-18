@@ -10,9 +10,9 @@ The repository is initialized. The first documentation commit has been created a
 |---|---|---|
 | Repository access | Complete | Public repository; read and write verified by creating and reading README.md |
 | Project overview | Complete | README.md |
-| Approved scanner configuration | In progress | Configuration file is being added |
-| 607-symbol source list | Pending | Must be recovered from the user's previously supplied list; do not recreate or guess symbols |
-| MT5 reference algorithm audit | Pending | Inspect the supplied reference source before implementing calculations |
+| Approved scanner configuration | Complete | config/scanner.yaml committed and verified |
+| 607-symbol source list | Complete | 607 unique base-asset tickers extracted in original order from Pasted markdown(5).md |
+| MT5 reference algorithm audit | Complete (draft spec) | SuperTrend_MA_WinRate_Report.mq5 audited; entry-candle outcome handling flagged for validation |
 | Binance symbol mapping | Pending | Must validate status, Spot eligibility, and quoteAsset=USDT |
 | Historical candle retrieval | Not started | Public market-data endpoints only; no live probe without separate approval |
 | Indicator and signal engine | Not started | Must match the audited MT5 calculation rules |
@@ -50,16 +50,16 @@ The repository is initialized. The first documentation commit has been created a
 
 ## Next steps (in order)
 
-1. Recover and preserve the exact 607-symbol input list supplied by the user.
-2. Audit the reference MT5 source and document exact indicator, trade sequencing, and report-statistic behavior.
-3. Finalize the scanner configuration and algorithm specification against that evidence.
-4. Implement offline/unit-testable logic before connecting live market data.
-5. Add Binance symbol mapping and historical data retrieval with rate-limit and retry controls.
-6. Generate the Excel workbook and validate its structure and calculations.
-7. Propose a manual GitHub Actions workflow for review; do not enable or run it without approval.
-8. Conduct a controlled end-to-end run only after explicit approval.
+1. Preserve and validate the recovered 607-entry base-asset ticker file.
+2. Implement Binance Spot mapping for each BASEUSDT candidate, preserving every input and recording unsupported entries.
+3. Build offline/unit-testable calculations against the algorithm specification, including the entry-candle compatibility test.
+4. Implement historical data retrieval with rate-limit and retry controls only after approval for live access.
+5. Generate and validate the Excel workbook.
+6. Propose a manual GitHub Actions workflow for review; do not enable or run it without approval.
+7. Conduct a controlled end-to-end run only after explicit approval.
+
 
 ## Change log
 
 - 2026-12-18: Created and verified the initial README.md.
-- 2026-12-18: Added this project-state record.
+- 2026-12-18: Added this project-state record.\n- 2026-12-18: Added scanner configuration, algorithm specification, .gitignore, and the recovered 607-ticker input list.
