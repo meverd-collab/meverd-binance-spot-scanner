@@ -1,56 +1,73 @@
 # MEVERD Binance Spot Scanner
 
-A read-only market scanner for Binance Spot USDT markets. The project is intended to reproduce the user's approved MT5 signal and historical-performance logic and export results to Excel.
+A read-only scanner for Binance Spot USDT markets. It reproduces the approved MT5 report logic where specified and exports a five-sheet Excel workbook.
 
-## Approved scanner specification
+## Approved strategy
 
-- Exchange: Binance Spot; quote asset USDT.
-- Timeframe: D1; up to 1,000 closed daily candles per symbol.
+- Binance Spot; only active Spot markets with quote asset USDT.
+- Daily candles; request up to 1,000 per symbol.
 - SuperTrend: ATR period 10, multiplier 3.
-- Moving averages: EMA20 and EMA50.
+- EMA20 and EMA50, seeded from the first close using the MT5 recursive formula.
 - Buy: bullish SuperTrend flip and EMA20 > EMA50.
 - Sell: bearish SuperTrend flip and EMA20 < EMA50.
-- Evaluate closed candles only; enter at the next candle open.
-- Stop-loss mode is selected for each run:
-  - `supertrend_level_entry`: SuperTrend line on the closed signal candle, carried forward to the next-open entry.
-  - `signal_candle`: signal candle low for Buy / high for Sell.
-- Take profit: risk/reward 1:2.
-- If SL and TP are both touched in the same candle, count SL first.
-- Outcome checks begin one candle after the entry candle, matching the reference EA.
-- One-trade-at-a-time is enforced independently per symbol. Overlapping signals remain in All Signals but are excluded from Traded Signals.
-- Qualification: historical traded win rate strictly greater than 40%.
-- Show signals from the latest two days only for qualifying symbols.
-- Excel output must include actual valid-candle count and both All Signals / Traded Signals statistics.
+- MT5 warm-up boundary: signal evaluation begins at `max(ATR period + 2, EMA slow period + 2)`; with ATR10/EMA50 this is candle index 52.
+- Signals use fully closed candles. The next candle Open may be used for entry even if that candle is still forming; its High/Low/Close are not used in indicators or outcome resolution.
+- SL is selected per run: `supertrend_level_entry` (closed signal candle's SuperTrend line) or `signal_candle` (signal candle low for Buy / high for Sell).
+- TP is 2R; same-candle SL/TP is resolved as SL first.
+- Outcome checks start after the entry candle, matching the reference EA.
+- One trade at a time per symbol; overlapping signals remain in All Signals but are excluded from Traded Signals.
+- Qualification requires Traded Win Rate strictly above 40%; open outcomes are excluded from the denominator.
+- Recent signals are limited to the preceding 48 hours and qualifying symbols.
 
-## Symbol universe
+## 607-ticker universe
 
-- Input: fixed list of 607 base-asset tickers, preserved in original order.
-- Validate each BASEUSDT candidate against Binance Spot exchange information.
-- Accept only TRADING Spot markets with quoteAsset=USDT.
-- Keep missing, inactive, non-Spot, and non-USDT inputs in mapping output with an explicit reason. Never silently discard an input.
+The fixed input list is `data/input/symbols_607.txt` and contains base-asset tickers, not pre-confirmed trading pairs. The scanner constructs BASEUSDT candidates, validates each against Binance Spot exchange information, and preserves every input in the mapping sheet. Missing, inactive, non-Spot, or wrong-quote symbols receive explicit reasons.
 
-## Data access and safety
+## Excel workbook
 
-- Public Binance market-data endpoints only; no private API key.
-- No orders, trading, transfers, purchases, contracts, or financial commitments.
-- No live API probe or full scan without separate explicit approval.
-- The manual workflow currently collects the SL mode and authorization choice, but validates inputs only. It does not yet execute Binance requests or the scanner.
-- Scheduled runs are not configured. Never commit secrets or credentials.
+The generated workbook contains:
+1. `Qualified_Symbols`
+2. `Recent_Signals`
+3. `All_Symbol_Stats`
+4. `Symbol_Mapping`
+5. `Run_Summary`
 
-## Current implementation
+It reports received, closed, and valid candles; both all/traded statistics; short-history reasons; selected SL mode; run time; and the exact recent-signal cutoff.
 
-- [x] Repository and project specification.
-- [x] 607-ticker input list.
-- [x] MT5-compatible EMA20/EMA50 calculation and unit tests authored.
-- [x] MT5-compatible TR/SMA-ATR implementation and unit tests authored.
-- [x] SuperTrend implementation and deterministic tests authored.
-- [x] Selectable SL calculation functions and tests authored.
-- [x] Manual workflow dispatch input for SL mode.
-- [x] Offline signal generation and historical trade simulation.
-- [x] Stop-first same-candle resolution, entry-candle compatibility, open-trade tracking, one-trade-at-a-time, and strict >40% qualification.
-- [ ] Execute unit tests in a local environment; no GitHub Actions run has been performed.
-- [ ] Binance symbol mapping and historical data retrieval.
-- [ ] Excel workbook generation.
-- [ ] Wire workflow inputs to the completed scanner after explicit approval.
+## Safety and execution
 
-The scanner is research/reporting software, not an automated trading system. Binance candle data can differ from broker-specific MT5 data, so identical historical results cannot be assumed. Statistics are gross price-movement results and exclude fees, spread, and slippage.
+- Public Binance market-data endpoints only. No API key, private endpoint, order placement, or trading.
+- The scanner makes no network requests unless `--confirm-live-scan YES` is passed.
+- No scheduled workflow is configured.
+- Manual GitHub Actions dispatch requires the user to select both SL mode and explicit live-scan authorization. Selecting NO runs offline tests only and makes no Binance requests.
+- A YES run scans the eligible universe sequentially with request pacing and retry handling for HTTP 418/429. A generated workbook is uploaded as a workflow artifact.
+- No workflow has been executed by the maintainer in this session. Live scanning and GitHub Actions execution remain unverified.
+
+## Run locally
+
+```bash
+python -m pip install -r requirements.txt
+PYTHONPATH=src python -m unittest discover -s tests -v
+```
+
+Offline tests do not contact Binance.
+
+To run the public API scan after explicitly authorizing it:
+
+```bash
+PYTHONPATH=src python -m meverd_scanner.cli \
+  --sl-mode signal_candle \
+  --confirm-live-scan YES
+```
+
+To validate offline without contacting Binance:
+
+```bash
+PYTHONPATH=src python -m meverd_scanner.cli \
+  --sl-mode signal_candle \
+  --confirm-live-scan NO
+```
+
+## Limitations
+
+This is research/reporting software, not an automated trading system. Binance candles can differ from broker-specific MT5 candles. Results exclude fees, spread, slippage, commissions, and execution effects; they are not realized trading performance.
