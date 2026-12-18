@@ -61,6 +61,12 @@ def write_excel_report(scan: dict[str, Any], output_path: str | Path) -> Path:
         {"item": "API/Processing Errors", "value": scan["api_error_count"]},
         {"item": "Qualified Symbols (>40% traded WR)", "value": scan["qualified_count"]},
         {"item": "Recent Signals (qualified only)", "value": scan["recent_signal_count"]},
+        {"item": "Mean Traded Win Rate per Symbol (%)", "value": scan["aggregate_stats"]["mean_traded_win_rate_pct"]},
+        {"item": "Pooled Traded Win Rate (%)", "value": scan["aggregate_stats"]["pooled_traded_win_rate_pct"]},
+        {"item": "Mean All-Signals Win Rate per Symbol (%)", "value": scan["aggregate_stats"]["mean_all_win_rate_pct"]},
+        {"item": "Pooled All-Signals Win Rate (%)", "value": scan["aggregate_stats"]["pooled_all_win_rate_pct"]},
+        {"item": "Symbols with Closed Traded Outcomes", "value": scan["aggregate_stats"]["symbols_with_traded_closed_trades"]},
+        {"item": "Total Closed Traded Outcomes", "value": scan["aggregate_stats"]["total_traded_closed_trades"]},
     ]
     summary_rows.extend({"item": "Methodology", "value": note} for note in scan["methodology"])
     _append_table(summary, summary_rows)
