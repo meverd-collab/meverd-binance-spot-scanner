@@ -99,7 +99,7 @@ For Sell:
 - Stop touched when High >= SL.
 - Target touched when Low <= TP.
 
-If both stop and target are touched in the same candle, check stop first and record a loss. The recovered source begins outcome checks at entry candle index + 1, excluding the high/low of the candle whose Open was used as entry. Preserve this compatibility behavior initially and include deterministic tests documenting it. The newest still-forming candle must never be evaluated.
+If both stop and target are touched in the same candle, check stop first and record a loss. The recovered source begins outcome checks at entry candle index + 1, excluding the high/low of the candle whose Open was used as entry. Preserve this compatibility behavior initially and include deterministic tests documenting it. The newest still-forming candle must never be evaluated for indicators or outcome checks. Its Open may be used solely as the next-candle entry price for a signal on the immediately preceding closed candle.
 
 ## 6. One-trade-at-a-time sequencing
 
