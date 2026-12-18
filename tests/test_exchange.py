@@ -36,6 +36,8 @@ class TestSymbolMapping(unittest.TestCase):
     def test_invalid_input_format_is_explicit(self):
         result = map_base_assets(["BTC/USDT"], {"symbols": []})
         self.assertEqual(result[0].reason, "INVALID_INPUT_FORMAT")
+        self.assertEqual(result[0].candidate_pair, "INVALID_INPUT")
+        self.assertNotIn("BTC/USDTUSDT", result[0].candidate_pair)
 
     def test_all_inputs_are_preserved_with_explicit_reasons(self):
         assets = ["BTC", "USDT", "OLD", "NOSPOT", "WRONG", "MISSING"]
