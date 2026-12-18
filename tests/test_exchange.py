@@ -6,7 +6,7 @@ from meverd_scanner.exchange.binance import BinancePublicClient, map_base_assets
 
 class TestSymbolMapping(unittest.TestCase):
     def test_normalizes_harmless_input_formatting(self):
-        self.assertEqual(normalize_input_ticker("\\ufeff btc "), "BTC")
+        self.assertEqual(normalize_input_ticker("\ufeff btc "), "BTC")
         self.assertEqual(normalize_input_ticker("eth"), "ETH")
 
     def test_matches_official_base_asset_not_only_constructed_pair(self):
