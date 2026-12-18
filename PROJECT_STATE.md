@@ -19,7 +19,7 @@ Last updated: 2026-12-18
 | Binance public daily kline client | Implemented | Up to 1,000 candles; no API key; retry and request pacing |
 | Excel report | Implemented | Five agreed sheets; valid candle count, short-history reasons, mean and pooled win rates |
 | Manual workflow integration | Implemented | Offline tests plus scanner; live API requires input YES |
-| Offline tests | Authored | Includes ATR/EMA/SuperTrend, signals, backtest, mapping, scanner, and Excel tests; not yet executed in this session |
+| Offline tests | Authored | Includes ATR/EMA/SuperTrend, signals, backtest, mapping, scanner, and Excel tests; not executed because this environment cannot resolve github.com for a local checkout |
 | Live API scan | Not run | Requires explicit approval; no Binance calls made in this session |
 | GitHub Actions | Not run | No workflow execution performed in this session |
 
@@ -47,7 +47,7 @@ Last updated: 2026-12-18
 - No orders, trading, purchases, transfers, or financial commitments.
 - No scheduled workflow.
 - Manual workflow has explicit `confirm_live_scan` choice. NO runs offline tests only; YES authorizes public Binance requests for that run.
-- No live API scan or Actions workflow has been run in this session. Do not claim test pass or scan success until actually executed.
+- No live API scan or Actions workflow has been run in this session. Local test execution was blocked because the container could not resolve github.com; Actions were intentionally not triggered. Do not claim test pass or scan success until actually executed.
 
 ## Next validation steps
 
