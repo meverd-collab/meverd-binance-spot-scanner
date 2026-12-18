@@ -9,6 +9,7 @@ from typing import Any
 
 from .backtest import BacktestResult, Candle, backtest_candles
 from .exchange.binance import BinancePublicClient, SymbolMapping, map_base_assets
+from .signals import SL_MODES
 
 MAX_CANDLES = 1000
 QUOTE_ASSET = "USDT"
@@ -64,20 +65,31 @@ def scan_universe(
     request_interval_seconds: float = 0.12,
 ) -> dict[str, Any]:
     """Scan eligible BASEUSDT symbols; retain a mapping/stat row for every input."""
+    if sl_mode not in SL_MODES:
+        raise ValueError(f"sl_mode must be one of {SL_MODES}")
     if not 1 <= int(candle_limit) <= MAX_CANDLES:
         raise ValueError(f"candle_limit must be between 1 and {MAX_CANDLES}")
     if request_interval_seconds < 0:
         raise ValueError("request_interval_seconds must be non-negative")
     run_ms = int(time.time() * 1000) if as_of_time_ms is None else int(as_of_time_ms)
     run_time = _utc(run_ms)
-    exchange_info = client.exchange_info()
-    mapping = map_base_assets(base_assets, exchange_info)
+    try:
+        exchange_info = client.exchange_info()
+        mapping = map_base_assets(base_assets, exchange_info)
+        exchange_info_error = None
+    except Exception as exc:
+        exchange_info_error = str(exc)[:500]
+        mapping = [
+            SymbolMapping(index, base, f"{base.strip().upper()}USDT", None, None, None,
+                          False, "EXCHANGE_INFO_ERROR")
+            for index, base in enumerate(base_assets, start=1)
+        ]
 
     all_stats: list[dict[str, Any]] = []
     recent_signals: list[dict[str, Any]] = []
     qualified: list[dict[str, Any]] = []
     scanned = 0
-    api_errors = 0
+    api_errors = 1 if exchange_info_error else 0
     eligible_count = sum(item.eligible for item in mapping)
     last_request_at = 0.0
 
@@ -87,7 +99,8 @@ def scan_universe(
             "input_base_asset": item.input_base_asset,
             "symbol": item.resolved_symbol or item.candidate_pair,
             "mapping_status": item.reason,
-            "scan_status": "NOT_ELIGIBLE" if not item.eligible else "PENDING",
+            "scan_status": "ERROR" if exchange_info_error else ("NOT_ELIGIBLE" if not item.eligible else "PENDING"),
+            "error": exchange_info_error,
             "data_status": "NOT_REQUESTED",
             "data_shortfall_reason": None,
             "candles_received": 0,
@@ -96,7 +109,7 @@ def scan_universe(
             "sl_mode": sl_mode,
             "qualifies": False,
         }
-        if not item.eligible or item.resolved_symbol is None:
+        if exchange_info_error or not item.eligible or item.resolved_symbol is None:
             all_stats.append(row)
             continue
 
