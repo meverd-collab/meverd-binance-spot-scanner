@@ -2,6 +2,15 @@
 
 A read-only scanner for Binance Spot USDT markets. It reproduces the approved MT5 report logic where specified and exports a five-sheet Excel workbook.
 
+## Selectable symbol lists
+
+At manual Workflow dispatch, choose exactly one source:
+
+- **Tabdil List** — the original user-provided Tabdeal list at `data/input/symbols_607.txt`. This file is preserved unchanged (606 unique tickers are currently present).
+- **Kifpool** — a separate 542-ticker snapshot at `data/input/kifpool_symbols.txt`, exported from the Binance Validator's active Spot/USDT inventory on 2026-12-19.
+
+The selected source is passed to the scanner for that run only. The two files are independent; choosing Kifpool never overwrites or modifies Tabdil List. Both lists are interpreted as Binance base-asset tickers and are validated against the current public Binance exchange information before any live scan.
+
 ## Approved strategy
 
 - Binance Spot; only active Spot markets with quote asset USDT.
@@ -19,10 +28,6 @@ A read-only scanner for Binance Spot USDT markets. It reproduces the approved MT
 - Qualification requires Traded Win Rate strictly above 40%; open outcomes are excluded from the denominator.
 - Recent signals are limited to the preceding 48 hours and qualifying symbols.
 
-## 607-ticker universe
-
-The fixed input list is `data/input/symbols_607.txt` and contains base-asset tickers, not pre-confirmed trading pairs. The scanner constructs BASEUSDT candidates, validates each against Binance Spot exchange information, and preserves every input in the mapping sheet. Missing, inactive, non-Spot, or wrong-quote symbols receive explicit reasons.
-
 ## Excel workbook
 
 The generated workbook contains:
@@ -39,9 +44,9 @@ It reports received, closed, and valid candles; both all/traded statistics; per-
 - Public Binance market-data endpoints only. No API key, private endpoint, order placement, or trading.
 - The scanner makes no network requests unless `--confirm-live-scan YES` is passed.
 - No scheduled workflow is configured.
-- Manual GitHub Actions dispatch requires the user to select both SL mode and explicit live-scan authorization. Selecting NO runs offline tests only and makes no Binance requests.
-- A YES run scans the eligible universe sequentially with request pacing and retry handling for HTTP 418/429. A generated workbook is uploaded as a workflow artifact.
-- No workflow has been executed by the maintainer in this session. Live scanning and GitHub Actions execution remain unverified.
+- Manual GitHub Actions dispatch requires the user to select the symbol list, SL mode, and explicit live-scan authorization.
+- Selecting `NO` runs offline tests only and the CLI exits without making Binance requests. The offline tests include checks that both source files exist, have their expected counts, and resolve to the correct selection.
+- A `YES` run scans the selected eligible universe sequentially with request pacing and retry handling for HTTP 418/429. A generated workbook is uploaded as a workflow artifact.
 
 ## Run locally
 
@@ -56,14 +61,16 @@ To run the public API scan after explicitly authorizing it:
 
 ```bash
 PYTHONPATH=src python -m meverd_scanner.cli \
+  --symbol-list "Kifpool" \
   --sl-mode signal_candle \
   --confirm-live-scan YES
 ```
 
-To skip the live scan without contacting Binance (the command exits without network access):
+To select a list but skip live scanning without contacting Binance:
 
 ```bash
 PYTHONPATH=src python -m meverd_scanner.cli \
+  --symbol-list "Tabdil List" \
   --sl-mode signal_candle \
   --confirm-live-scan NO
 ```
