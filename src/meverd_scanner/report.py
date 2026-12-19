@@ -60,6 +60,7 @@ def write_excel_report(scan: dict[str, Any], output_path: str | Path) -> Path:
         {"item": "Run Time UTC", "value": scan["run_time_utc"]},
         {"item": "Recent Signal Cutoff UTC", "value": scan["recent_cutoff_utc"]},
         {"item": "Stop Loss Mode", "value": scan["sl_mode"]},
+        {"item": "Timeframe", "value": scan.get("timeframe", "4h")},
         {"item": "Recent Signal Direction Filter", "value": scan.get("signal_direction", "BOTH")},
         {"item": "Candles per Symbol (max)", "value": scan["candle_limit"]},
         {"item": "Input Tickers", "value": scan["input_count"]},
