@@ -69,6 +69,13 @@ class TestSymbolMapping(unittest.TestCase):
 
 
 class TestBinanceClient(unittest.TestCase):
+    @staticmethod
+    def _raw_page(start: int, count: int):
+        return [
+            [i, "10", "12", "9", "11", "100", i + 86_399_999, "0", 5, "0", "0", "0"]
+            for i in range(start, start + count)
+        ]
+
     def test_klines_are_parsed_to_candles(self):
         client = BinancePublicClient()
         raw = [[1000, "10", "12", "9", "11", "100", 1999, "0", 5, "0", "0", "0"]]
@@ -79,9 +86,32 @@ class TestBinanceClient(unittest.TestCase):
         self.assertEqual(candles[0].close_time, 1999)
         self.assertEqual(candles[0].open, 10.0)
 
-    def test_kline_limit_cannot_exceed_binance_maximum(self):
+    def test_3000_candles_are_fetched_in_three_chronological_pages(self):
+        client = BinancePublicClient()
+        pages = [
+            self._raw_page(2000, 1000),
+            self._raw_page(1000, 1000),
+            self._raw_page(0, 1000),
+        ]
+        with patch.object(client, "_get_json", side_effect=pages) as request:
+            candles = client.klines("BTCUSDT", limit=3000)
+
+        self.assertEqual(len(candles), 3000)
+        self.assertEqual(candles[0].open_time, 0)
+        self.assertEqual(candles[-1].open_time, 2999)
+        self.assertEqual(request.call_count, 3)
+        self.assertEqual([call.args[1]["limit"] for call in request.call_args_list], [1000, 1000, 1000])
+        self.assertNotIn("endTime", request.call_args_list[0].args[1])
+        self.assertEqual(request.call_args_list[1].args[1]["endTime"], 1999)
+        self.assertEqual(request.call_args_list[2].args[1]["endTime"], 999)
+
+    def test_kline_limit_cannot_exceed_3000(self):
+        client = BinancePublicClient()
         with self.assertRaises(ValueError):
-            BinancePublicClient().klines("BTCUSDT", limit=1001)
+            client.klines("BTCUSDT", limit=3001)
+        with patch.object(client, "_get_json", return_value=[]):
+            with self.assertRaises(ValueError):
+                client.klines("BTCUSDT", limit=0)
 
 
 if __name__ == "__main__":
