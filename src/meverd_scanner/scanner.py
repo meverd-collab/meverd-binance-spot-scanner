@@ -15,7 +15,8 @@ from .exchange.binance import (
 from .signals import SL_MODES
 
 MIN_CANDLES = 200
-MAX_CANDLES = 3000
+MAX_CANDLES = 6000
+TIMEFRAMES = ("1h", "2h", "4h", "6h", "8h", "12h", "1d")
 QUOTE_ASSET = "USDT"
 RECENT_WINDOW_MS = 2 * 24 * 60 * 60 * 1000
 
@@ -68,6 +69,7 @@ def scan_universe(
     signal_direction: str = "BOTH",
     as_of_time_ms: int | None = None,
     candle_limit: int = MAX_CANDLES,
+    timeframe: str = "4h",
     request_interval_seconds: float = 0.12,
 ) -> dict[str, Any]:
     """Scan eligible BASEUSDT symbols; retain a mapping/stat row for every input."""
@@ -75,6 +77,8 @@ def scan_universe(
         raise ValueError(f"sl_mode must be one of {SL_MODES}")
     if signal_direction not in ("BUY", "SELL", "BOTH"):
         raise ValueError("signal_direction must be BUY, SELL, or BOTH")
+    if timeframe not in TIMEFRAMES:
+        raise ValueError(f"timeframe must be one of {TIMEFRAMES}")
     if not MIN_CANDLES <= int(candle_limit) <= MAX_CANDLES:
         raise ValueError(f"candle_limit must be between {MIN_CANDLES} and {MAX_CANDLES}")
     if request_interval_seconds < 0:
@@ -126,6 +130,7 @@ def scan_universe(
             "closed_candles": 0,
             "valid_candles": 0,
             "sl_mode": sl_mode,
+            "timeframe": timeframe,
             "qualifies": False,
         }
         if exchange_info_error or not item.eligible or item.resolved_symbol is None:
@@ -136,7 +141,7 @@ def scan_universe(
             wait = request_interval_seconds - (time.monotonic() - last_request_at)
             if last_request_at and wait > 0:
                 time.sleep(wait)
-            candles: list[Candle] = client.klines(item.resolved_symbol, limit=candle_limit)
+            candles: list[Candle] = client.klines(item.resolved_symbol, limit=candle_limit, interval=timeframe)
             last_request_at = time.monotonic()
             row["candles_received"] = len(candles)
             row["data_status"] = (
@@ -235,6 +240,7 @@ def scan_universe(
         "run_time_ms": run_ms,
         "recent_cutoff_utc": _utc(run_ms - RECENT_WINDOW_MS),
         "sl_mode": sl_mode,
+        "timeframe": timeframe,
         "signal_direction": signal_direction,
         "buy_trade_stats": buy_trade_stats,
         "sell_trade_stats": sell_trade_stats,
@@ -255,7 +261,7 @@ def scan_universe(
             "Input tickers are BOM/whitespace/case normalized, then matched exactly against Binance baseAsset; no fuzzy auto-correction is applied.",
             "Only BASEUSDT symbols with TRADING status and Spot trading allowed are scanned.",
             "Unmatched inputs include closest ticker suggestions and available active Spot pairs when the asset exists on Binance.",
-            f"Up to {candle_limit:,} daily candles per eligible symbol, fetched in API batches of at most 1,000; indicators use closed candles only.",
+            f"Up to {candle_limit:,} {timeframe} candles per eligible symbol, fetched in API batches of at most 1,000; indicators use closed candles only.",
             "The next candle Open may be used for entry even if that candle is still forming; its OHLC is excluded from outcomes.",
             "SuperTrend ATR is SMA(TR, 10); EMA20/EMA50 use first-close seed and recursive EMA.",
             "Signals use SuperTrend flips with EMA20/EMA50 direction filter; entry is next candle Open.",
