@@ -37,7 +37,8 @@ def main() -> int:
     )
     parser.add_argument("--sl-mode", choices=("supertrend_level_entry", "signal_candle"), default="supertrend_level_entry")
     parser.add_argument("--signal-direction", choices=("BUY", "SELL", "BOTH"), default="BOTH")
-    parser.add_argument("--candle-limit", type=int, default=3000, help="Daily candles per symbol (200-3000; default: 3000)")
+    parser.add_argument("--candle-limit", type=int, default=6000, help="Candles per symbol (200-6000; default: 6000)")
+    parser.add_argument("--timeframe", choices=("1h", "2h", "4h", "6h", "8h", "12h", "1d"), default="4h", help="Binance Spot candle interval (default: 4h)")
     parser.add_argument("--confirm-live-scan", choices=("YES", "NO"), default="NO")
     parser.add_argument("--output-dir", default="reports")
     args = parser.parse_args()
@@ -49,15 +50,15 @@ def main() -> int:
             f"Selected symbol list: {args.symbol_list} "
             f"({symbol_path}; expected {expected_count} tickers)."
         )
-        if not 200 <= args.candle_limit <= 3000:
-            parser.error("--candle-limit must be between 200 and 3000")
-        print(f"Stop-loss mode: {args.sl_mode}; signal direction: {args.signal_direction}; candle limit: {args.candle_limit}.")
+        if not 200 <= args.candle_limit <= 6000:
+            parser.error("--candle-limit must be between 200 and 6000")
+        print(f"Stop-loss mode: {args.sl_mode}; signal direction: {args.signal_direction}; timeframe: {args.timeframe}; candle limit: {args.candle_limit}.")
         print("Live scan was not authorized. No Binance requests were made.")
         return 0
 
     assets = load_base_assets(symbol_path, expected_count=expected_count)
     client = BinancePublicClient()
-    scan = scan_universe(assets, client=client, sl_mode=args.sl_mode, signal_direction=args.signal_direction, candle_limit=args.candle_limit)
+    scan = scan_universe(assets, client=client, sl_mode=args.sl_mode, signal_direction=args.signal_direction, candle_limit=args.candle_limit, timeframe=args.timeframe)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     path = Path(args.output_dir) / f"meverd_binance_spot_scan_{stamp}.xlsx"
     write_excel_report(scan, path)
