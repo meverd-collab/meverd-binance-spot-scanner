@@ -1,6 +1,6 @@
 # Project State — MEVERD Binance Spot Scanner
 
-Last updated: 2026-12-18
+Last updated: 2026-12-19
 
 ## Current implementation
 
@@ -45,7 +45,7 @@ Last updated: 2026-12-18
 - One trade at a time per symbol; overlapping signals remain in All Signals.
 - Qualification requires Traded Win Rate strictly >40%; open trades excluded from denominator.
 - Recent signals: preceding 48 hours, qualifying symbols only.
-- Preserve all 607 tickers and report ineligible/unavailable symbols with reasons.
+- Preserve every ticker in the selected input file and report ineligible/unavailable symbols with reasons.
 
 ## Safety gates
 
