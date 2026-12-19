@@ -3,6 +3,14 @@ name: Manual Binance Spot Scanner
 on:
   workflow_dispatch:
     inputs:
+      symbol_list:
+        description: "Choose the symbol universe: Tabdil List (original) or Kifpool (542 active Spot/USDT assets)"
+        required: true
+        type: choice
+        default: "Tabdil List"
+        options:
+          - "Tabdil List"
+          - "Kifpool"
       sl_mode:
         description: "Stop-loss calculation method for this run"
         required: true
@@ -53,9 +61,11 @@ jobs:
         env:
           PYTHONPATH: src
           SL_MODE: ${{ inputs.sl_mode }}
+          SYMBOL_LIST: ${{ inputs.symbol_list }}
           CONFIRM_LIVE_SCAN: ${{ inputs.confirm_live_scan }}
         run: |
           python -m meverd_scanner.cli \
+            --symbol-list "$SYMBOL_LIST" \
             --sl-mode "$SL_MODE" \
             --confirm-live-scan "$CONFIRM_LIVE_SCAN"
 
