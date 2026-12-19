@@ -49,11 +49,18 @@ def write_excel_report(scan: dict[str, Any], output_path: str | Path) -> Path:
     mapping = wb.create_sheet("Symbol_Mapping")
     _append_table(mapping, scan["mapping"])
 
+    buy_stats = wb.create_sheet("Buy_Trade_Stats")
+    _append_table(buy_stats, scan.get("buy_trade_stats", []))
+
+    sell_stats = wb.create_sheet("Sell_Trade_Stats")
+    _append_table(sell_stats, scan.get("sell_trade_stats", []))
+
     summary = wb.create_sheet("Run_Summary")
     summary_rows = [
         {"item": "Run Time UTC", "value": scan["run_time_utc"]},
         {"item": "Recent Signal Cutoff UTC", "value": scan["recent_cutoff_utc"]},
         {"item": "Stop Loss Mode", "value": scan["sl_mode"]},
+        {"item": "Recent Signal Direction Filter", "value": scan.get("signal_direction", "BOTH")},
         {"item": "Candles per Symbol (max)", "value": scan["candle_limit"]},
         {"item": "Input Tickers", "value": scan["input_count"]},
         {"item": "Eligible Binance Spot BASEUSDT", "value": scan["eligible_count"]},
