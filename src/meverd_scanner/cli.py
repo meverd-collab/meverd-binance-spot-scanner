@@ -48,6 +48,7 @@ def main() -> int:
             f"Selected symbol list: {args.symbol_list} "
             f"({symbol_path}; expected {expected_count} tickers)."
         )
+        print(f"Stop-loss mode: {args.sl_mode}; signal direction: {args.signal_direction}.")
         print("Live scan was not authorized. No Binance requests were made.")
         return 0
 
