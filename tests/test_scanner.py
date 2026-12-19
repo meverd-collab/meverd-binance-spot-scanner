@@ -80,10 +80,19 @@ class TestScanner(unittest.TestCase):
         self.assertEqual(result["scanned_count"], 1)
         self.assertEqual(len(result["mapping"]), 2)
         self.assertEqual(len(result["all_symbol_stats"]), 2)
-        self.assertEqual(client.kline_calls, [("BTCUSDT", 1000)])
+        self.assertEqual(client.kline_calls, [("BTCUSDT", 3000)])
         self.assertEqual(result["all_symbol_stats"][0]["valid_candles"], 7)
         self.assertEqual(result["all_symbol_stats"][0]["data_status"], "SHORT_HISTORY")
         self.assertEqual(result["all_symbol_stats"][1]["scan_status"], "NOT_ELIGIBLE")
+
+    def test_candle_limit_is_restricted_to_200_through_3000(self):
+        client = FakeClient()
+        for invalid in (199, 3001):
+            with self.assertRaises(ValueError):
+                scan_universe(["BTC"], client=client, candle_limit=invalid, request_interval_seconds=0)
+        result = scan_universe(["BTC"], client=client, candle_limit=200, request_interval_seconds=0)
+        self.assertEqual(client.kline_calls[-1], ("BTCUSDT", 200))
+        self.assertEqual(result["candle_limit"], 200)
 
 
 if __name__ == "__main__":
