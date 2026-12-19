@@ -35,7 +35,8 @@ def main() -> int:
         default="Tabdil List",
         help="Symbol universe to scan (default: Tabdil List)",
     )
-    parser.add_argument("--sl-mode", choices=("supertrend_level_entry", "signal_candle"), required=True)
+    parser.add_argument("--sl-mode", choices=("supertrend_level_entry", "signal_candle"), default="supertrend_level_entry")
+    parser.add_argument("--signal-direction", choices=("BUY", "SELL", "BOTH"), default="BOTH")
     parser.add_argument("--confirm-live-scan", choices=("YES", "NO"), default="NO")
     parser.add_argument("--output-dir", default="reports")
     args = parser.parse_args()
@@ -52,7 +53,7 @@ def main() -> int:
 
     assets = load_base_assets(symbol_path, expected_count=expected_count)
     client = BinancePublicClient()
-    scan = scan_universe(assets, client=client, sl_mode=args.sl_mode)
+    scan = scan_universe(assets, client=client, sl_mode=args.sl_mode, signal_direction=args.signal_direction)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     path = Path(args.output_dir) / f"meverd_binance_spot_scan_{stamp}.xlsx"
     write_excel_report(scan, path)
