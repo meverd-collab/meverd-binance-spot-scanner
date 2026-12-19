@@ -59,6 +59,16 @@ class TestScanner(unittest.TestCase):
         self.assertEqual(invalid_row["symbol"], "INVALID_INPUT")
         self.assertEqual(invalid_row["normalized_base_asset"], "BTC/USDT")
 
+    def test_default_risk_mode_and_signal_direction(self):
+        class BrokenClient:
+            def exchange_info(self):
+                raise RuntimeError("offline")
+        result = scan_universe(["BTC"], client=BrokenClient(), as_of_time_ms=1_000)
+        self.assertEqual(result["sl_mode"], "supertrend_level_entry")
+        self.assertEqual(result["signal_direction"], "BOTH")
+        with self.assertRaises(ValueError):
+            scan_universe(["BTC"], client=BrokenClient(), signal_direction="LONG", as_of_time_ms=1_000)
+
     def test_scan_retains_ineligible_mapping_and_scans_eligible_symbol(self):
         client = FakeClient()
         result = scan_universe(
