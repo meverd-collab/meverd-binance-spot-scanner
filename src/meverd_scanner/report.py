@@ -32,7 +32,7 @@ def _append_table(ws, rows: list[dict[str, Any]]) -> None:
 
 
 def write_excel_report(scan: dict[str, Any], output_path: str | Path) -> Path:
-    """Write the five agreed report sheets and return the exact output path."""
+    """Write seven report sheets, including separate BUY/SELL trade statistics."""
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     wb = Workbook()
