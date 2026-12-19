@@ -28,6 +28,11 @@ on:
           - BUY
           - SELL
           - BOTH
+      candle_limit:
+        description: "Number of daily candles per symbol (200-3000; fetched in batches of up to 1000)"
+        required: true
+        type: number
+        default: 3000
       confirm_live_scan:
         description: "Explicitly authorize public Binance API scan (YES required)"
         required: true
@@ -72,12 +77,14 @@ jobs:
           SL_MODE: ${{ inputs.sl_mode }}
           SIGNAL_DIRECTION: ${{ inputs.signal_direction }}
           SYMBOL_LIST: ${{ inputs.symbol_list }}
+          CANDLE_LIMIT: ${{ inputs.candle_limit }}
           CONFIRM_LIVE_SCAN: ${{ inputs.confirm_live_scan }}
         run: |
           python -m meverd_scanner.cli \
             --symbol-list "$SYMBOL_LIST" \
             --sl-mode "$SL_MODE" \
             --signal-direction "$SIGNAL_DIRECTION" \
+            --candle-limit "$CANDLE_LIMIT" \
             --confirm-live-scan "$CONFIRM_LIVE_SCAN"
 
       - name: Upload Excel report
