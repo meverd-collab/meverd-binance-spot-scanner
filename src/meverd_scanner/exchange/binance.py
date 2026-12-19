@@ -156,17 +156,20 @@ class BinancePublicClient:
             raise RuntimeError("Unexpected Binance exchangeInfo response")
         return result
 
-    def klines(self, symbol: str, limit: int = 1000) -> list[Candle]:
-        """Fetch up to 3,000 daily candles using Binance's 1,000-row API pages."""
-        if not 1 <= int(limit) <= 3000:
-            raise ValueError("Requested candle limit must be between 1 and 3000")
+    def klines(self, symbol: str, limit: int = 1000, interval: str = "4h") -> list[Candle]:
+        """Fetch up to 6,000 candles for a supported interval in 1,000-row pages."""
+        supported_intervals = {"1h", "2h", "4h", "6h", "8h", "12h", "1d"}
+        if interval not in supported_intervals:
+            raise ValueError(f"Unsupported kline interval: {interval}")
+        if not 1 <= int(limit) <= 6000:
+            raise ValueError("Requested candle limit must be between 1 and 6000")
 
         candles: list[Candle] = []
         end_time: int | None = None
         while len(candles) < int(limit):
             batch_limit = min(1000, int(limit) - len(candles))
             params: dict[str, Any] = {
-                "symbol": symbol, "interval": "1d", "limit": batch_limit
+                "symbol": symbol, "interval": interval, "limit": batch_limit
             }
             if end_time is not None:
                 params["endTime"] = end_time
