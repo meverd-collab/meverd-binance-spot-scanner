@@ -63,7 +63,8 @@ def scan_universe(
     base_assets: list[str],
     *,
     client: BinancePublicClient,
-    sl_mode: str,
+    sl_mode: str = "supertrend_level_entry",
+    signal_direction: str = "BOTH",
     as_of_time_ms: int | None = None,
     candle_limit: int = MAX_CANDLES,
     request_interval_seconds: float = 0.12,
@@ -71,6 +72,8 @@ def scan_universe(
     """Scan eligible BASEUSDT symbols; retain a mapping/stat row for every input."""
     if sl_mode not in SL_MODES:
         raise ValueError(f"sl_mode must be one of {SL_MODES}")
+    if signal_direction not in ("BUY", "SELL", "BOTH"):
+        raise ValueError("signal_direction must be BUY, SELL, or BOTH")
     if not 1 <= int(candle_limit) <= MAX_CANDLES:
         raise ValueError(f"candle_limit must be between 1 and {MAX_CANDLES}")
     if request_interval_seconds < 0:
@@ -97,6 +100,8 @@ def scan_universe(
 
     all_stats: list[dict[str, Any]] = []
     recent_signals: list[dict[str, Any]] = []
+    buy_trade_stats: list[dict[str, Any]] = []
+    sell_trade_stats: list[dict[str, Any]] = []
     qualified: list[dict[str, Any]] = []
     scanned = 0
     api_errors = 1 if exchange_info_error else 0
@@ -156,10 +161,32 @@ def scan_universe(
             })
             row.update(_stats_columns("traded", result))
             row.update(_stats_columns("all", result))
+            for side_name, side_trades, destination in (
+                ("BUY", [t for t in result.traded_signals if t.side == "buy"], buy_trade_stats),
+                ("SELL", [t for t in result.traded_signals if t.side == "sell"], sell_trade_stats),
+            ):
+                wins = sum(t.outcome == "win" for t in side_trades)
+                losses = sum(t.outcome == "loss" for t in side_trades)
+                opens = sum(t.outcome == "open" for t in side_trades)
+                closed = wins + losses
+                destination.append({
+                    "symbol": item.resolved_symbol,
+                    "signals": len(side_trades),
+                    "closed": closed,
+                    "wins": wins,
+                    "losses": losses,
+                    "open": opens,
+                    "win_rate_pct": (100.0 * wins / closed) if closed else None,
+                    "total_r": float(2 * wins - losses),
+                    "profit_factor": (2.0 * wins / losses) if losses else ("Infinity" if wins else None),
+                })
+
             if result.qualifies:
                 qualified.append(row.copy())
                 cutoff = run_ms - RECENT_WINDOW_MS
                 for trade in result.all_signals:
+                    if signal_direction != "BOTH" and trade.side.upper() != signal_direction:
+                        continue
                     if trade.signal_time < cutoff:
                         continue
                     recent_signals.append({
@@ -207,6 +234,9 @@ def scan_universe(
         "run_time_ms": run_ms,
         "recent_cutoff_utc": _utc(run_ms - RECENT_WINDOW_MS),
         "sl_mode": sl_mode,
+        "signal_direction": signal_direction,
+        "buy_trade_stats": buy_trade_stats,
+        "sell_trade_stats": sell_trade_stats,
         "candle_limit": candle_limit,
         "input_count": len(base_assets),
         "eligible_count": eligible_count,
