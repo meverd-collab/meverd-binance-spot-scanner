@@ -9,20 +9,48 @@ from .exchange.binance import BinancePublicClient
 from .report import write_excel_report
 from .scanner import load_base_assets, scan_universe
 
+# Keep the original Tabdil file untouched. Kifpool is a separate snapshot
+# exported from the Binance Validator's active Spot/USDT inventory.
+SYMBOL_SOURCES = {
+    "Tabdil List": ("data/input/symbols_607.txt", 606),
+    "Kifpool": ("data/input/kifpool_symbols.txt", 542),
+}
+
+
+def resolve_symbol_source(name: str) -> tuple[str, int]:
+    """Return the input path and expected ticker count for a named list."""
+    try:
+        return SYMBOL_SOURCES[name]
+    except KeyError as exc:
+        raise ValueError(
+            f"Unknown symbol list {name!r}; choose one of: {', '.join(SYMBOL_SOURCES)}"
+        ) from exc
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="MEVERD read-only Binance Spot scanner")
+    parser.add_argument(
+        "--symbol-list",
+        choices=tuple(SYMBOL_SOURCES),
+        default="Tabdil List",
+        help="Symbol universe to scan (default: Tabdil List)",
+    )
     parser.add_argument("--sl-mode", choices=("supertrend_level_entry", "signal_candle"), required=True)
     parser.add_argument("--confirm-live-scan", choices=("YES", "NO"), default="NO")
-    parser.add_argument("--symbols", default="data/input/symbols_607.txt")
     parser.add_argument("--output-dir", default="reports")
     args = parser.parse_args()
 
+    symbol_path, expected_count = resolve_symbol_source(args.symbol_list)
+
     if args.confirm_live_scan != "YES":
+        print(
+            f"Selected symbol list: {args.symbol_list} "
+            f"({symbol_path}; expected {expected_count} tickers)."
+        )
         print("Live scan was not authorized. No Binance requests were made.")
         return 0
 
-    assets = load_base_assets(args.symbols, expected_count=606)
+    assets = load_base_assets(symbol_path, expected_count=expected_count)
     client = BinancePublicClient()
     scan = scan_universe(assets, client=client, sl_mode=args.sl_mode)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
@@ -30,9 +58,10 @@ def main() -> int:
     write_excel_report(scan, path)
     print(f"Report created: {path}")
     print(
-        f"Input={scan['input_count']} eligible={scan['eligible_count']} "
-        f"scanned={scan['scanned_count']} errors={scan['api_error_count']} "
-        f"qualified={scan['qualified_count']} recent_signals={scan['recent_signal_count']}"
+        f"List={args.symbol_list} Input={scan['input_count']} "
+        f"eligible={scan['eligible_count']} scanned={scan['scanned_count']} "
+        f"errors={scan['api_error_count']} qualified={scan['qualified_count']} "
+        f"recent_signals={scan['recent_signal_count']}"
     )
     return 0
 
