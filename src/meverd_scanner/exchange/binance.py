@@ -157,23 +157,44 @@ class BinancePublicClient:
         return result
 
     def klines(self, symbol: str, limit: int = 1000) -> list[Candle]:
-        if not 1 <= int(limit) <= 1000:
-            raise ValueError("Binance kline limit must be between 1 and 1000")
-        rows = self._get_json("/api/v3/klines", {
-            "symbol": symbol, "interval": "1d", "limit": int(limit)
-        })
-        if not isinstance(rows, list):
-            raise RuntimeError(f"Unexpected kline response for {symbol}")
+        """Fetch up to 3,000 daily candles using Binance's 1,000-row API pages."""
+        if not 1 <= int(limit) <= 3000:
+            raise ValueError("Requested candle limit must be between 1 and 3000")
+
         candles: list[Candle] = []
-        for row in rows:
-            if not isinstance(row, list) or len(row) < 7:
-                raise RuntimeError(f"Malformed kline row for {symbol}")
-            candles.append(Candle(
-                open_time=int(row[0]),
-                open=float(row[1]),
-                high=float(row[2]),
-                low=float(row[3]),
-                close=float(row[4]),
-                close_time=int(row[6]),
-            ))
-        return candles
+        end_time: int | None = None
+        while len(candles) < int(limit):
+            batch_limit = min(1000, int(limit) - len(candles))
+            params: dict[str, Any] = {
+                "symbol": symbol, "interval": "1d", "limit": batch_limit
+            }
+            if end_time is not None:
+                params["endTime"] = end_time
+            rows = self._get_json("/api/v3/klines", params)
+            if not isinstance(rows, list):
+                raise RuntimeError(f"Unexpected kline response for {symbol}")
+            if not rows:
+                break
+
+            batch: list[Candle] = []
+            for row in rows:
+                if not isinstance(row, list) or len(row) < 7:
+                    raise RuntimeError(f"Malformed kline row for {symbol}")
+                batch.append(Candle(
+                    open_time=int(row[0]),
+                    open=float(row[1]),
+                    high=float(row[2]),
+                    low=float(row[3]),
+                    close=float(row[4]),
+                    close_time=int(row[6]),
+                ))
+
+            # Binance returns each page oldest-first. Earlier pages are prepended.
+            if candles and batch[-1].open_time >= candles[0].open_time:
+                raise RuntimeError(f"Non-chronological kline pagination for {symbol}")
+            candles = batch + candles
+            if len(batch) < batch_limit:
+                break
+            end_time = batch[0].open_time - 1
+
+        return candles[-int(limit):]
