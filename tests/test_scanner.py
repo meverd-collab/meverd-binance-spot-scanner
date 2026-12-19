@@ -16,8 +16,8 @@ class FakeClient:
             "status": "TRADING", "isSpotTradingAllowed": True,
         }]}
 
-    def klines(self, symbol, limit=1000):
-        self.kline_calls.append((symbol, limit))
+    def klines(self, symbol, limit=1000, interval="4h"):
+        self.kline_calls.append((symbol, limit, interval))
         return [
             Candle(i * 86_400_000, i * 86_400_000 + 86_399_999,
                    100, 102, 98, 101)
@@ -80,19 +80,24 @@ class TestScanner(unittest.TestCase):
         self.assertEqual(result["scanned_count"], 1)
         self.assertEqual(len(result["mapping"]), 2)
         self.assertEqual(len(result["all_symbol_stats"]), 2)
-        self.assertEqual(client.kline_calls, [("BTCUSDT", 3000)])
+        self.assertEqual(client.kline_calls, [("BTCUSDT", 6000, "4h")])
         self.assertEqual(result["all_symbol_stats"][0]["valid_candles"], 7)
         self.assertEqual(result["all_symbol_stats"][0]["data_status"], "SHORT_HISTORY")
         self.assertEqual(result["all_symbol_stats"][1]["scan_status"], "NOT_ELIGIBLE")
 
-    def test_candle_limit_is_restricted_to_200_through_3000(self):
+    def test_candle_limit_is_restricted_to_200_through_6000(self):
         client = FakeClient()
-        for invalid in (199, 3001):
+        for invalid in (199, 6001):
             with self.assertRaises(ValueError):
                 scan_universe(["BTC"], client=client, candle_limit=invalid, request_interval_seconds=0)
         result = scan_universe(["BTC"], client=client, candle_limit=200, request_interval_seconds=0)
-        self.assertEqual(client.kline_calls[-1], ("BTCUSDT", 200))
+        self.assertEqual(client.kline_calls[-1], ("BTCUSDT", 200, "4h"))
         self.assertEqual(result["candle_limit"], 200)
+        self.assertEqual(result["timeframe"], "4h")
+        with self.assertRaises(ValueError):
+            scan_universe(["BTC"], client=client, timeframe="5m", request_interval_seconds=0)
+        scan_universe(["BTC"], client=client, candle_limit=6000, timeframe="4h", request_interval_seconds=0)
+        self.assertEqual(client.kline_calls[-1], ("BTCUSDT", 6000, "4h"))
 
 
 if __name__ == "__main__":
