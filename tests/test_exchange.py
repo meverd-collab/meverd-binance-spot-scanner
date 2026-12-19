@@ -89,29 +89,35 @@ class TestBinanceClient(unittest.TestCase):
     def test_3000_candles_are_fetched_in_three_chronological_pages(self):
         client = BinancePublicClient()
         pages = [
+            self._raw_page(5000, 1000),
+            self._raw_page(4000, 1000),
+            self._raw_page(3000, 1000),
             self._raw_page(2000, 1000),
             self._raw_page(1000, 1000),
             self._raw_page(0, 1000),
         ]
         with patch.object(client, "_get_json", side_effect=pages) as request:
-            candles = client.klines("BTCUSDT", limit=3000)
+            candles = client.klines("BTCUSDT", limit=6000, interval="4h")
 
-        self.assertEqual(len(candles), 3000)
+        self.assertEqual(len(candles), 6000)
         self.assertEqual(candles[0].open_time, 0)
-        self.assertEqual(candles[-1].open_time, 2999)
-        self.assertEqual(request.call_count, 3)
-        self.assertEqual([call.args[1]["limit"] for call in request.call_args_list], [1000, 1000, 1000])
+        self.assertEqual(candles[-1].open_time, 5999)
+        self.assertEqual(request.call_count, 6)
+        self.assertEqual([call.args[1]["limit"] for call in request.call_args_list], [1000] * 6)
+        self.assertTrue(all(call.args[1]["interval"] == "4h" for call in request.call_args_list))
         self.assertNotIn("endTime", request.call_args_list[0].args[1])
-        self.assertEqual(request.call_args_list[1].args[1]["endTime"], 1999)
-        self.assertEqual(request.call_args_list[2].args[1]["endTime"], 999)
+        self.assertEqual(request.call_args_list[1].args[1]["endTime"], 4999)
+        self.assertEqual(request.call_args_list[5].args[1]["endTime"], 999)
 
-    def test_kline_limit_cannot_exceed_3000(self):
+    def test_kline_limit_cannot_exceed_6000_and_interval_is_validated(self):
         client = BinancePublicClient()
         with self.assertRaises(ValueError):
-            client.klines("BTCUSDT", limit=3001)
+            client.klines("BTCUSDT", limit=6001)
         with patch.object(client, "_get_json", return_value=[]):
             with self.assertRaises(ValueError):
                 client.klines("BTCUSDT", limit=0)
+            with self.assertRaises(ValueError):
+                client.klines("BTCUSDT", limit=10, interval="5m")
 
 
 if __name__ == "__main__":
