@@ -14,7 +14,8 @@ from .exchange.binance import (
 )
 from .signals import SL_MODES
 
-MAX_CANDLES = 1000
+MIN_CANDLES = 200
+MAX_CANDLES = 3000
 QUOTE_ASSET = "USDT"
 RECENT_WINDOW_MS = 2 * 24 * 60 * 60 * 1000
 
@@ -74,8 +75,8 @@ def scan_universe(
         raise ValueError(f"sl_mode must be one of {SL_MODES}")
     if signal_direction not in ("BUY", "SELL", "BOTH"):
         raise ValueError("signal_direction must be BUY, SELL, or BOTH")
-    if not 1 <= int(candle_limit) <= MAX_CANDLES:
-        raise ValueError(f"candle_limit must be between 1 and {MAX_CANDLES}")
+    if not MIN_CANDLES <= int(candle_limit) <= MAX_CANDLES:
+        raise ValueError(f"candle_limit must be between {MIN_CANDLES} and {MAX_CANDLES}")
     if request_interval_seconds < 0:
         raise ValueError("request_interval_seconds must be non-negative")
     run_ms = int(time.time() * 1000) if as_of_time_ms is None else int(as_of_time_ms)
@@ -254,7 +255,7 @@ def scan_universe(
             "Input tickers are BOM/whitespace/case normalized, then matched exactly against Binance baseAsset; no fuzzy auto-correction is applied.",
             "Only BASEUSDT symbols with TRADING status and Spot trading allowed are scanned.",
             "Unmatched inputs include closest ticker suggestions and available active Spot pairs when the asset exists on Binance.",
-            "At most 1,000 daily candles per eligible symbol; indicators use closed candles only.",
+            f"Up to {candle_limit:,} daily candles per eligible symbol, fetched in API batches of at most 1,000; indicators use closed candles only.",
             "The next candle Open may be used for entry even if that candle is still forming; its OHLC is excluded from outcomes.",
             "SuperTrend ATR is SMA(TR, 10); EMA20/EMA50 use first-close seed and recursive EMA.",
             "Signals use SuperTrend flips with EMA20/EMA50 direction filter; entry is next candle Open.",
