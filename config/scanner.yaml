@@ -9,9 +9,16 @@ project:
   quote_asset: USDT
 
 universe:
-  source: data/input/symbols_607.txt
-  expected_symbol_count: 607
-  input_type: base_asset_ticker
+  selection_input: symbol_list
+  sources:
+    Tabdil List:
+      source: data/input/symbols_607.txt
+      expected_symbol_count: 606
+      input_type: base_asset_ticker
+    Kifpool:
+      source: data/input/kifpool_symbols.txt
+      expected_symbol_count: 542
+      input_type: base_asset_ticker
   normalization: strip_utf8_bom_and_outer_whitespace_then_uppercase
   identity_source: binance_exchange_info_baseAsset
   candidate_pair_rule: BASE + USDT
