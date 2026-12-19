@@ -258,7 +258,8 @@ def scan_universe(
             "The next candle Open may be used for entry even if that candle is still forming; its OHLC is excluded from outcomes.",
             "SuperTrend ATR is SMA(TR, 10); EMA20/EMA50 use first-close seed and recursive EMA.",
             "Signals use SuperTrend flips with EMA20/EMA50 direction filter; entry is next candle Open.",
-            "SL mode is selected for the run; TP is 2R; same-candle stop/target resolves as stop first.",
+            "SL mode is selected for the run (default: SuperTrend level); TP is 2R; same-candle stop/target resolves as stop first.",
+            "Buy_Trade_Stats and Sell_Trade_Stats report non-overlapping traded outcomes separately; the direction filter applies only to Recent_Signals."
             "One trade at a time per symbol; qualification uses Traded Win Rate strictly above 40%.",
             "Open trades are excluded from win-rate denominator; fees, spread, slippage and commissions are not included.",
             "Recent signals are limited to the preceding 48 hours and qualified symbols.",
