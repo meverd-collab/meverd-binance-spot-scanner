@@ -7,7 +7,7 @@ Last updated: 2026-12-18
 | Component | Status | Notes |
 |---|---|---|
 | Repository specification and configuration | Complete | Binance Spot, USDT, D1, ATR10/ST3, EMA20/EMA50 |
-| Input universe | Complete | 607 unique base-asset tickers; original list retained |
+| Input universes | Complete | Tabdil List preserved (606 actual unique tickers); Kifpool added as a separate 542-ticker active Spot/USDT snapshot |
 | Input ticker normalization | Implemented | UTF-8 BOM, outer whitespace, and case normalized; identity is never guessed |
 | Binance asset identity validation | Implemented | Exact matching against exchangeInfo.baseAsset, not string-concatenated symbol assumptions |
 | Ticker diagnostics | Implemented | Invalid format, quote-only asset, unknown base asset, unavailable USDT pair, closest official ticker suggestions, and available active Spot pairs are reported |
@@ -22,7 +22,7 @@ Last updated: 2026-12-18
 | Binance public daily kline client | Implemented | Up to 1,000 candles; no API key; retry and request pacing |
 | Excel report | Implemented | Five agreed sheets; mapping now includes normalized ticker, suggestions, and available pairs |
 | Manual workflow integration | Implemented | Offline tests plus scanner; live API requires input YES |
-| Offline tests | 47 passed on 2026-12-18; final fallback-path regression test added and pending rerun | Includes normalization, exact asset matching, ticker suggestions, mapping, scanner, and Excel tests |
+| Offline tests | New source-selection tests added; full suite run pending | Includes validation that both lists resolve independently and contain the expected unique ticker counts |
 | Live API scan | Not run | Requires explicit approval; no Binance calls made |
 | GitHub Actions | Offline validation only | Latest completed run on prior PR head passed 47/47 tests; final fallback-path regression test requires a fresh offline run |
 
@@ -73,3 +73,13 @@ Last updated: 2026-12-18
 - 2026-12-18: Added normalized input ticker validation against Binance exchangeInfo, safe ticker suggestions, and active-pair diagnostics; no automatic ticker substitutions.
 
 - 2026-12-18: Preserved INVALID_INPUT_FORMAT and INVALID_INPUT candidate reporting when Binance exchangeInfo is unavailable; added an offline regression test. Final test rerun pending.
+
+
+## Selectable symbol lists — 2026-12-19
+
+- Manual Workflow input `symbol_list` offers exactly `Tabdil List` and `Kifpool`; default is `Tabdil List`.
+- Tabdil List continues to use the original `data/input/symbols_607.txt` file, unchanged. The actual file contains 606 unique entries; its historical filename is retained.
+- Kifpool uses the separate `data/input/kifpool_symbols.txt` snapshot containing 542 unique Binance baseAsset tickers marked active Spot/USDT by the Validator run dated 2026-12-19.
+- The selected list is passed to the existing scanner. Signal logic, candle interval, indicator parameters, backtest behavior, and report sheets are unchanged.
+- Selecting `confirm_live_scan=NO` runs offline tests and exits without Binance API requests. Live scanning still requires the separate `YES` choice.
+- Source-selection regression tests added; GitHub Actions offline run still needs to be dispatched manually because no workflow-dispatch action is available in this session.
