@@ -70,7 +70,7 @@ def scan_universe(
     as_of_time_ms: int | None = None,
     candle_limit: int = MAX_CANDLES,
     timeframe: str = "4h",
-    request_interval_seconds: float = 0.12,
+    request_interval_seconds: float = 0.8,
 ) -> dict[str, Any]:
     """Scan eligible BASEUSDT symbols; retain a mapping/stat row for every input."""
     if sl_mode not in SL_MODES:
