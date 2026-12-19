@@ -15,10 +15,19 @@ on:
         description: "Stop-loss calculation method for this run"
         required: true
         type: choice
-        default: signal_candle
+        default: supertrend_level_entry
         options:
           - supertrend_level_entry
           - signal_candle
+      signal_direction:
+        description: "Choose which recent signal directions appear in the Excel Recent_Signals sheet"
+        required: true
+        type: choice
+        default: BOTH
+        options:
+          - BUY
+          - SELL
+          - BOTH
       confirm_live_scan:
         description: "Explicitly authorize public Binance API scan (YES required)"
         required: true
@@ -61,12 +70,14 @@ jobs:
         env:
           PYTHONPATH: src
           SL_MODE: ${{ inputs.sl_mode }}
+          SIGNAL_DIRECTION: ${{ inputs.signal_direction }}
           SYMBOL_LIST: ${{ inputs.symbol_list }}
           CONFIRM_LIVE_SCAN: ${{ inputs.confirm_live_scan }}
         run: |
           python -m meverd_scanner.cli \
             --symbol-list "$SYMBOL_LIST" \
             --sl-mode "$SL_MODE" \
+            --signal-direction "$SIGNAL_DIRECTION" \
             --confirm-live-scan "$CONFIRM_LIVE_SCAN"
 
       - name: Upload Excel report
