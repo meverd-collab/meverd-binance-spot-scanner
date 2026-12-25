@@ -103,7 +103,7 @@ Last updated: 2026-12-25
 - Added `tests/test_multi_exchange_coordinator.py` for the default-offline path, the programmatic authorization guard, and the exact configured adapter set.
 - Added manual-only workflow `.github/workflows/multi-exchange-supertrend.yml`. It compiles and runs offline tests first; only an explicit `confirm_live_scan=YES` starts public read-only API requests. No schedule or push trigger was added.
 - No live exchange API scan was started, no workflow was dispatched, and no trading or order action exists.
-- Automated test execution is still pending. Do not mark the integration validated until the new workflow is run with `confirm_live_scan=NO` and all tests pass.
+- Offline validation passed in GitHub Actions run `51803032984`: `compileall` succeeded and all 60 unit tests passed. The live scan step was skipped, and the log confirms no exchange API requests were made. Live exchange behavior is not yet validated.
 
 ### Coverage boundary
 - Seven active Spot adapters are included in the coordinator, in addition to Binance.
@@ -112,8 +112,7 @@ Last updated: 2026-12-25
 - The original Ichimoku repository has not been modified.
 
 ### Next steps
-1. Run `Manual Multi-Exchange SuperTrend Scan` on this feature branch with `confirm_live_scan=NO`; confirm compile and offline tests pass with no API calls.
-2. Repair any failures before considering a live run.
-3. Only after a separate explicit instruction, run the workflow with `confirm_live_scan=YES`.
+1. Review draft PR #3: `https://github.com/meverd-collab/meverd-binance-spot-scanner/pull/3`. It is not merged.
+2. Do not merge until the user explicitly approves.
+3. After merge, the manual workflow becomes available from the default branch. Run it with `confirm_live_scan=YES` only after a separate explicit instruction.
 4. Inspect the aggregate workbook and all eight exchange statuses; confirm that failed/incomplete exchanges remain visible rather than silently disappearing.
-5. Review the pull request and merge only after approval.
