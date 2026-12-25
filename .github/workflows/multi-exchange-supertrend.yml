@@ -1,0 +1,87 @@
+name: Manual Multi-Exchange SuperTrend Scan
+
+on:
+  workflow_dispatch:
+    inputs:
+      symbol_list:
+        description: "Binance input universe; the seven Iranian exchange adapters discover their own active Spot markets"
+        required: true
+        type: choice
+        default: "Tabdil List"
+        options:
+          - "Tabdil List"
+          - "Kifpool"
+      sl_mode:
+        description: "Stop-loss mode shared by all exchanges"
+        required: true
+        type: choice
+        default: supertrend_level_entry
+        options:
+          - supertrend_level_entry
+          - signal_candle
+      candle_limit:
+        description: "Binance daily candles per symbol (200-6000); Iranian exchange adapters retain their own validated history limits"
+        required: true
+        type: number
+        default: 2000
+      confirm_live_scan:
+        description: "NO runs offline validation only. YES authorizes public read-only API requests to Binance and all seven supported exchanges."
+        required: true
+        type: choice
+        default: "NO"
+        options:
+          - "NO"
+          - "YES"
+
+permissions:
+  contents: read
+
+jobs:
+  multi-exchange:
+    name: Offline validation and explicitly authorized scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Compile source and tests
+        run: python -m compileall -q src tests
+
+      - name: Run offline tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -v
+
+      - name: Run Binance plus seven exchange adapters
+        if: ${{ inputs.confirm_live_scan == 'YES' && success() }}
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m meverd_scanner.aggregate_multi_exchange \
+            --symbol-list "${{ inputs.symbol_list }}" \
+            --sl-mode "${{ inputs.sl_mode }}" \
+            --candle-limit "${{ inputs.candle_limit }}" \
+            --confirm-live-scan YES
+
+      - name: Confirm no live requests were made
+        if: ${{ inputs.confirm_live_scan == 'NO' && success() }}
+        run: echo "Offline validation only. No exchange API requests were made."
+
+      - name: Upload individual and consolidated Excel reports
+        if: ${{ inputs.confirm_live_scan == 'YES' && success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: meverd-multi-exchange-supertrend
+          path: reports/*.xlsx
+          if-no-files-found: error
+          retention-days: 7
