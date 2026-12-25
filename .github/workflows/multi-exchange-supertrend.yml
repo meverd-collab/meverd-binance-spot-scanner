@@ -1,6 +1,14 @@
 name: Manual Multi-Exchange SuperTrend Scan
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/multi-exchange-supertrend.yml"
+      - "src/meverd_scanner/**"
+      - "tests/**"
+      - "requirements.txt"
   pull_request:
     branches:
       - main
@@ -71,7 +79,7 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Run Binance plus seven exchange adapters
-        if: ${{ inputs.confirm_live_scan == 'YES' && success() }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_live_scan == 'YES' && success() }}
         env:
           PYTHONPATH: src
         run: |
@@ -82,7 +90,7 @@ jobs:
             --confirm-live-scan YES
 
       - name: Confirm no live requests were made
-        if: ${{ inputs.confirm_live_scan == 'NO' && success() }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.confirm_live_scan == 'NO') && success() }}
         run: echo "Offline validation only. No exchange API requests were made."
 
       - name: Upload individual and consolidated Excel reports
