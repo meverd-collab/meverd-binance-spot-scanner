@@ -16,7 +16,7 @@ DAY = 86400
 TARGET_CLOSED = 2000
 MIN_CLOSED = 200
 MAX_WORKERS = 3
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "reports"
 
 def get_json(url: str, params: dict | None = None, retries: int = 3):
