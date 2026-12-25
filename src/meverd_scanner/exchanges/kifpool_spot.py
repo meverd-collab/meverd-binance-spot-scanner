@@ -36,7 +36,7 @@ REQUEST_RETRIES = 5
 PROGRESS_EVERY = 25
 CHECKPOINT_EVERY = 50
 SEARCH_LIMIT = 1000
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "reports"
 USER_AGENT = "MEVERD-Kifpool-ReadOnly-Scanner/1.0"
 
