@@ -24,7 +24,7 @@ TARGET_CLOSED = 2000
 MIN_CLOSED = 200
 MAX_WORKERS = 2
 PAGE_SIZE = 100
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "reports"
 USER_AGENT = "MEVERD-Bit24-ReadOnly-Scanner/1.0"
 
