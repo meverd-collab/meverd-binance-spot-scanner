@@ -1,6 +1,6 @@
 # MEVERD Binance Spot Scanner
 
-A read-only scanner for Binance Spot USDT markets. It reproduces the approved MT5 report logic where specified and exports a five-sheet Excel workbook.
+A read-only scanner for Binance Spot USDT markets. It reproduces the approved MT5 report logic where specified and exports a seven-sheet Excel workbook. A separate multi-exchange coordinator consolidates Binance and seven supported Iranian Spot exchanges.
 
 ## Selectable symbol lists
 
@@ -14,7 +14,7 @@ The selected source is passed to the scanner for that run only. The two files ar
 ## Approved strategy
 
 - Binance Spot; only active Spot markets with quote asset USDT.
-- Daily candles; request up to 1,000 per symbol.
+- Daily candles for the multi-exchange run; Binance accepts 200-6,000 candles per symbol. The standalone Binance workflow retains its selectable timeframe.
 - SuperTrend: ATR period 10, multiplier 3.
 - EMA20 and EMA50, seeded from the first close using the MT5 recursive formula.
 - Buy: bullish SuperTrend flip and EMA20 > EMA50.
@@ -36,6 +36,8 @@ The generated workbook contains:
 3. `All_Symbol_Stats`
 4. `Symbol_Mapping`
 5. `Run_Summary`
+6. `Buy_Trade_Stats`
+7. `Sell_Trade_Stats`
 
 It reports received, closed, and valid candles; both all/traded statistics; per-symbol mean and pooled win rates separately; short-history reasons; selected SL mode; run time; and the exact recent-signal cutoff.
 
@@ -78,3 +80,31 @@ PYTHONPATH=src python -m meverd_scanner.cli \
 ## Limitations
 
 This is research/reporting software, not an automated trading system. Binance candles can differ from broker-specific MT5 candles. Results exclude fees, spread, slippage, commissions, and execution effects; they are not realized trading performance.
+
+
+## Multi-exchange SuperTrend coordinator
+
+The multi-exchange workflow lives in `.github/workflows/multi-exchange-supertrend.yml` and runs the existing Binance scanner together with the seven implemented Spot adapters copied from the Ichimoku repository:
+
+- Binance
+- Kifpool
+- Bit24
+- Bitpin
+- Nobitex
+- OMPFinex
+- Tabdeal
+- Wallex
+
+All eight participants route signal evaluation through this repository's SuperTrend backtest engine; Ichimoku calculations are not used. The coordinator uses daily candles for a consistent cross-exchange comparison, ATR(10) × 3 SuperTrend, EMA20/EMA50 direction filtering, selectable stop-loss mode, and 1:2 risk/reward. The existing strict traded win-rate qualification rule (>40%) is retained. The Binance `candle_limit` setting applies to Binance; each Iranian exchange adapter retains its own validated history and market-discovery rules.
+
+The consolidated workbook contains:
+
+1. `Run_Summary` — run-level totals, strategy settings, and safety metadata.
+2. `Confirmed_Signals` — qualified recent signals with `Source_Exchange`.
+3. `Exchange_Status` — per-exchange success/partial/failure status, source report, and log tail.
+
+Individual exchange workbooks are also retained in the workflow artifact. No orders are placed. Fees, spread, slippage, and execution effects are not included.
+
+**Safety:** this workflow is manual only. Its `confirm_live_scan` input defaults to `NO`; that path runs offline compilation and tests and makes no exchange API requests. Public read-only API scans start only when the user explicitly selects `YES`. No scheduled run is configured.
+
+**Coverage boundary:** the source repository currently has seven implemented Spot adapters listed above. Ramzinex has no implemented active Spot adapter in that source set, and the Gate EU probe is not a full Spot scanner in its aggregate workflow; neither is represented as supported here.
