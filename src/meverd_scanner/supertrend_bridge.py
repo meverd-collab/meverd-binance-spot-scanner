@@ -7,7 +7,8 @@ backtest implementation. No Ichimoku calculations are performed here.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass\nimport os
+from dataclasses import dataclass
+import os
 from typing import Any
 
 from .backtest import Candle as SuperTrendCandle, backtest_candles
@@ -52,7 +53,10 @@ def analyze_symbol(symbol: str, candles: list[Candle], min_wr: float = 40.0,
     # The final candle is the forming daily candle. Its open can be an entry
     # reference, but its OHLC must not enter indicator or outcome calculations.
     as_of = rows[-2].close_time
-    sl_mode = os.environ.get("MEVERD_SL_MODE", "supertrend_level_entry")\n    if sl_mode not in ("supertrend_level_entry", "signal_candle"):\n        raise ValueError("MEVERD_SL_MODE must be supertrend_level_entry or signal_candle")\n    result = backtest_candles(rows, sl_mode=sl_mode,
+    sl_mode = os.environ.get("MEVERD_SL_MODE", "supertrend_level_entry")
+    if sl_mode not in ("supertrend_level_entry", "signal_candle"):
+        raise ValueError("MEVERD_SL_MODE must be supertrend_level_entry or signal_candle")
+    result = backtest_candles(rows, sl_mode=sl_mode,
                               as_of_time_ms=as_of, risk_reward=2.0,
                               win_rate_threshold_percent=float(min_wr))
     closed_count = result.closed_candles
