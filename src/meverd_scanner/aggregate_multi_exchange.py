@@ -137,6 +137,7 @@ def _run_module(exchange: str, module: str, pattern: str, sl_mode: str) -> dict[
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src") + os.pathsep + env.get("PYTHONPATH", "")
     env["MEVERD_SL_MODE"] = sl_mode
+    env["MEVERD_CONFIRM_LIVE_SCAN"] = "YES"
     completed = subprocess.run(
         [sys.executable, "-m", module], cwd=ROOT, env=env,
         text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
@@ -165,6 +166,7 @@ def _run_binance(symbol_list: str, sl_mode: str, candle_limit: int) -> dict[str,
     before = set(REPORTS.glob(pattern)) if REPORTS.exists() else set()
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src") + os.pathsep + env.get("PYTHONPATH", "")
+    env["MEVERD_CONFIRM_LIVE_SCAN"] = "YES"
     command = [
         sys.executable, "-m", "meverd_scanner.cli",
         "--symbol-list", symbol_list, "--sl-mode", sl_mode,
@@ -241,7 +243,11 @@ def _write_report(rows: list[dict[str, Any]], statuses: list[dict[str, Any]], sl
     return path
 
 
-def run_all(symbol_list: str, sl_mode: str, candle_limit: int) -> dict[str, Any]:
+def run_all(
+    symbol_list: str, sl_mode: str, candle_limit: int, *, confirm_live_scan: bool = False
+) -> dict[str, Any]:
+    if not confirm_live_scan:
+        raise PermissionError("Live scanning is blocked unless confirm_live_scan=True is explicitly supplied.")
     statuses = [_run_binance(symbol_list, sl_mode, candle_limit)]
     # Sequential execution avoids multiplying public API concurrency across exchanges.
     for exchange, (module, pattern) in ADAPTERS.items():
@@ -258,15 +264,20 @@ def run_all(symbol_list: str, sl_mode: str, candle_limit: int) -> dict[str, Any]
     return result
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="MEVERD multi-exchange SuperTrend scanner")
     parser.add_argument("--symbol-list", choices=("Tabdil List", "Kifpool"), default="Tabdil List")
     parser.add_argument("--sl-mode", choices=("supertrend_level_entry", "signal_candle"), default="supertrend_level_entry")
     parser.add_argument("--candle-limit", type=int, default=2000)
-    args = parser.parse_args()
+    parser.add_argument("--confirm-live-scan", choices=("NO", "YES"), default="NO",
+                        help="Explicitly authorize read-only public API requests to all configured exchanges")
+    args = parser.parse_args(argv)
     if not 200 <= args.candle_limit <= 6000:
         parser.error("--candle-limit must be between 200 and 6000")
-    run_all(args.symbol_list, args.sl_mode, args.candle_limit)
+    if args.confirm_live_scan != "YES":
+        print("Live multi-exchange scan was NOT authorized. No exchange API requests were made.")
+        return 2
+    run_all(args.symbol_list, args.sl_mode, args.candle_limit, confirm_live_scan=True)
     return 0
 
 
