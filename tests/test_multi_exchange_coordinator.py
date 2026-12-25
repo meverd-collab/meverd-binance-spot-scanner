@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib
 import unittest
 from unittest.mock import patch
 
@@ -24,6 +25,11 @@ class MultiExchangeCoordinatorTests(unittest.TestCase):
             {"Kifpool", "Bit24", "Bitpin", "Nobitex", "OMPFinex", "Tabdeal", "Wallex"},
         )
         self.assertEqual(len(coordinator.ADAPTERS) + 1, 8)  # plus Binance
+
+    def test_all_configured_adapters_import_without_network_access(self):
+        for module, _ in coordinator.ADAPTERS.values():
+            with self.subTest(module=module):
+                self.assertIsNotNone(importlib.import_module(module))
 
 
 if __name__ == "__main__":
