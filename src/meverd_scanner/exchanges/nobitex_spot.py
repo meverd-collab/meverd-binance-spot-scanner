@@ -14,7 +14,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from .supertrend_bridge import Candle, analyze_symbol
+from ..supertrend_bridge import Candle, analyze_symbol
 
 API = "https://apiv2.nobitex.ir"
 STATS_URL = f"{API}/market/stats"
