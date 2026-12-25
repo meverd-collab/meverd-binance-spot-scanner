@@ -1,6 +1,14 @@
 name: Manual Multi-Exchange SuperTrend Scan
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/multi-exchange-supertrend.yml"
+      - "src/meverd_scanner/**"
+      - "tests/**"
+      - "requirements.txt"
   workflow_dispatch:
     inputs:
       symbol_list:
