@@ -125,4 +125,4 @@ Last updated: 2026-12-25
 - The consolidated workbook contains only selected exchanges and records the selected count. Existing strategy remains the same.
 - To remain within GitHub's workflow_dispatch input limit, the workflow fixes Binance's universe to `Tabdil List` and daily candle limit to 2,000; stop-loss mode remains selectable.
 - This change does not authorize or start a live scan. The live scan still requires explicit `confirm_live_scan=YES`.
-- After this change is merged, the offline workflow validation should run first. A live scan must wait for a separate user confirmation.
+- The selection change is on `main` at commit `04d57951a751efe5dd5a536705549b12144e520f`. Post-change offline validation passed in Actions run `51810300602`: compile succeeded and all 64 tests passed. The log confirms no exchange API requests were made. Live scanning has not started.
