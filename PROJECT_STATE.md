@@ -1,6 +1,6 @@
 # Project State — MEVERD Binance Spot Scanner
 
-Last updated: 2026-12-19
+Last updated: 2026-12-25
 
 ## Current implementation
 
@@ -83,3 +83,37 @@ Last updated: 2026-12-19
 - The selected list is passed to the existing scanner. Signal logic, candle interval, indicator parameters, backtest behavior, and report sheets are unchanged.
 - Selecting `confirm_live_scan=NO` runs offline tests and exits without Binance API requests. Live scanning still requires the separate `YES` choice.
 - Source-selection regression tests added; GitHub Actions offline run still needs to be dispatched manually because no workflow-dispatch action is available in this session.
+
+
+## Multi-exchange SuperTrend integration — 2026-12-25
+
+### Target architecture
+- Target repository remains `meverd-collab/meverd-binance-spot-scanner`; no repository was created.
+- Work is isolated on `feature/multi-exchange-supertrend`. The default `main` branch has not been changed.
+- Existing Binance scanner and its original manual workflow are retained.
+- The coordinator adds Binance plus seven implemented Iranian Spot adapters: Kifpool, Bit24, Bitpin, Nobitex, OMPFinex, Tabdeal, and Wallex.
+- The seven adapter modules are ported to the target repository and route analysis through `src/meverd_scanner/supertrend_bridge.py`, which calls the existing SuperTrend `backtest_candles` engine. Ichimoku calculations are not used in the multi-exchange path.
+- Cross-exchange coordinator uses daily candles; Binance input list and candle limit remain configurable. The Iranian adapters retain their own market discovery/history limits.
+- Combined workbook: `Run_Summary`, `Confirmed_Signals`, and `Exchange_Status`; individual per-exchange workbooks are also collected. Signal rows carry `Source_Exchange`.
+- Strategy remains ATR10 × 3 SuperTrend, EMA20/EMA50, selectable SL mode, RR 1:2, and strict traded win rate >40%. No orders are placed. Fees, spread, slippage, and execution effects are excluded.
+
+### Safety and validation
+- A syntax defect in the initial SuperTrend bridge was corrected; the strategy metadata now records RR 1:2.
+- The coordinator now requires explicit `confirm_live_scan=True`; its CLI defaults to `--confirm-live-scan NO` and exits without launching exchange processes. The Binance subprocess is no longer authorized by an unguarded hard-coded path; it is reachable only after the coordinator gate passes.
+- Added `tests/test_multi_exchange_coordinator.py` for the default-offline path, the programmatic authorization guard, and the exact configured adapter set.
+- Added manual-only workflow `.github/workflows/multi-exchange-supertrend.yml`. It compiles and runs offline tests first; only an explicit `confirm_live_scan=YES` starts public read-only API requests. No schedule or push trigger was added.
+- No live exchange API scan was started, no workflow was dispatched, and no trading or order action exists.
+- Automated test execution is still pending. Do not mark the integration validated until the new workflow is run with `confirm_live_scan=NO` and all tests pass.
+
+### Coverage boundary
+- Seven active Spot adapters are included in the coordinator, in addition to Binance.
+- Ramzinex is not included because the source repository does not contain an implemented active Spot adapter for it.
+- Gate EU is not included because its source module is a probe, not a full Spot scanner in the source aggregate workflow.
+- The original Ichimoku repository has not been modified.
+
+### Next steps
+1. Run `Manual Multi-Exchange SuperTrend Scan` on this feature branch with `confirm_live_scan=NO`; confirm compile and offline tests pass with no API calls.
+2. Repair any failures before considering a live run.
+3. Only after a separate explicit instruction, run the workflow with `confirm_live_scan=YES`.
+4. Inspect the aggregate workbook and all eight exchange statuses; confirm that failed/incomplete exchanges remain visible rather than silently disappearing.
+5. Review the pull request and merge only after approval.
