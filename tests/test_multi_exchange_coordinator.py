@@ -29,7 +29,8 @@ class MultiExchangeCoordinatorTests(unittest.TestCase):
     def test_all_configured_adapters_import_without_network_access(self):
         for module, _ in coordinator.ADAPTERS.values():
             with self.subTest(module=module):
-                self.assertIsNotNone(importlib.import_module(module))
+                imported = importlib.import_module(module)
+                self.assertEqual(imported.ROOT, coordinator.ROOT)
 
 
 if __name__ == "__main__":
