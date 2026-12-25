@@ -52,7 +52,7 @@ def _newest_report(pattern: str, before: set[Path]) -> Path | None:
     return max(candidates, key=lambda p: p.stat().st_mtime) if candidates else None
 
 
-def _read_adapter_report(path: Path, exchange: str) -> list[dict[str, Any]]:
+def _read_adapter_report(path: Path, exchange: str, sl_mode: str) -> list[dict[str, Any]]:
     wb = load_workbook(path, read_only=True, data_only=True)
     try:
         if "Qualified_Signals" not in wb.sheetnames:
@@ -72,7 +72,7 @@ def _read_adapter_report(path: Path, exchange: str) -> list[dict[str, Any]]:
                 source = next((name for name in aliases if name in index), None)
                 row[output] = raw[index[source]] if source else None
             row["Outcome"] = row.get("State")
-            row["SL_Mode"] = None
+            row["SL_Mode"] = sl_mode
             rows.append(row)
         return rows
     finally:
@@ -147,7 +147,7 @@ def _run_module(exchange: str, module: str, pattern: str, sl_mode: str) -> dict[
     error = ""
     if report:
         try:
-            rows = _read_adapter_report(report, exchange)
+            rows = _read_adapter_report(report, exchange, sl_mode)
         except Exception as exc:
             error = f"{type(exc).__name__}: {exc}"
     status = "SUCCESS" if completed.returncode == 0 and report and not error else (
