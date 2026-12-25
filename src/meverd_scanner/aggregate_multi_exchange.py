@@ -29,6 +29,9 @@ ADAPTERS = {
     "Tabdeal": ("meverd_scanner.exchanges.tabdeal_spot", "MEVERD_Tabdeal_Spot_Full_Universe_Scan_*.xlsx"),
     "Wallex": ("meverd_scanner.exchanges.wallex_spot", "MEVERD_Wallex_Spot_Full_Universe_Scan_*.xlsx"),
 }
+ALL_EXCHANGES = ("Binance", *ADAPTERS.keys())
+
+
 COLUMNS = [
     "Source_Exchange", "Symbol", "Base_Asset", "Quote_Asset", "Strategy",
     "Category", "Direction", "Traded_Win_Rate_%", "Closed_N", "Wins",
@@ -203,7 +206,7 @@ def _write_report(rows: list[dict[str, Any]], statuses: list[dict[str, Any]], sl
     summary.append(["Metric", "Value"])
     summary_rows = [
         ("Run_Time_UTC", datetime.now(timezone.utc).isoformat()),
-        ("Exchanges_Configured", len(statuses)),
+        ("Exchanges_Selected", len(statuses)),
         ("Exchanges_Successful", sum(x["status"] == "SUCCESS" for x in statuses)),
         ("Exchanges_Partial", sum(x["status"] == "PARTIAL" for x in statuses)),
         ("Exchanges_Failed", sum(x["status"] == "FAILED" for x in statuses)),
@@ -243,14 +246,35 @@ def _write_report(rows: list[dict[str, Any]], statuses: list[dict[str, Any]], sl
     return path
 
 
+def _normalize_selection(exchanges: list[str] | None) -> list[str]:
+    """Validate and normalize the user-selected exchange set."""
+    if exchanges is None:
+        return list(ALL_EXCHANGES)
+    requested = [str(name).strip() for name in exchanges if str(name).strip()]
+    if not requested:
+        raise ValueError("Select at least one exchange before starting a scan.")
+    unknown = sorted(set(requested) - set(ALL_EXCHANGES))
+    if unknown:
+        raise ValueError(f"Unknown exchange selection: {', '.join(unknown)}")
+    chosen = set(requested)
+    return [name for name in ALL_EXCHANGES if name in chosen]
+
+
 def run_all(
-    symbol_list: str, sl_mode: str, candle_limit: int, *, confirm_live_scan: bool = False
+    symbol_list: str, sl_mode: str, candle_limit: int, *, confirm_live_scan: bool = False,
+    exchanges: list[str] | None = None,
 ) -> dict[str, Any]:
     if not confirm_live_scan:
         raise PermissionError("Live scanning is blocked unless confirm_live_scan=True is explicitly supplied.")
-    statuses = [_run_binance(symbol_list, sl_mode, candle_limit)]
+    selected = _normalize_selection(exchanges)
+    statuses: list[dict[str, Any]] = []
+    if "Binance" in selected:
+        statuses.append(_run_binance(symbol_list, sl_mode, candle_limit))
     # Sequential execution avoids multiplying public API concurrency across exchanges.
-    for exchange, (module, pattern) in ADAPTERS.items():
+    for exchange in selected:
+        if exchange == "Binance":
+            continue
+        module, pattern = ADAPTERS[exchange]
         statuses.append(_run_module(exchange, module, pattern, sl_mode))
     rows = [row for item in statuses for row in item["rows"]]
     report = _write_report(rows, statuses, sl_mode)
@@ -269,15 +293,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--symbol-list", choices=("Tabdil List", "Kifpool"), default="Tabdil List")
     parser.add_argument("--sl-mode", choices=("supertrend_level_entry", "signal_candle"), default="supertrend_level_entry")
     parser.add_argument("--candle-limit", type=int, default=2000)
+    parser.add_argument("--exchanges", default=",".join(ALL_EXCHANGES),
+                        help="Comma-separated exchange names; available: " + ", ".join(ALL_EXCHANGES))
     parser.add_argument("--confirm-live-scan", choices=("NO", "YES"), default="NO",
                         help="Explicitly authorize read-only public API requests to all configured exchanges")
     args = parser.parse_args(argv)
     if not 200 <= args.candle_limit <= 6000:
         parser.error("--candle-limit must be between 200 and 6000")
+    try:
+        selected_exchanges = _normalize_selection(args.exchanges.split(","))
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.confirm_live_scan != "YES":
         print("Live multi-exchange scan was NOT authorized. No exchange API requests were made.")
         return 2
-    run_all(args.symbol_list, args.sl_mode, args.candle_limit, confirm_live_scan=True)
+    run_all(args.symbol_list, args.sl_mode, args.candle_limit,
+            confirm_live_scan=True, exchanges=selected_exchanges)
     return 0
 
 

@@ -116,3 +116,13 @@ Last updated: 2026-12-25
 2. Offline validation on `main` passed (60/60 tests); see `https://github.com/meverd-collab/meverd-binance-spot-scanner/actions/runs/51809900687`.
 3. A live read-only exchange scan still requires a separate explicit instruction to set `confirm_live_scan=YES`.
 4. After an authorized live scan, inspect the aggregate workbook and all eight exchange statuses; confirm that failed/incomplete exchanges remain visible rather than silently disappearing.
+
+
+## Selectable exchange runs — 2026-12-25
+- The manual workflow now exposes eight independent boolean checkboxes: Binance, Kifpool, Bit24, Bitpin, Nobitex, OMPFinex, Tabdeal, and Wallex.
+- All checkboxes default to unchecked. The workflow refuses an empty selection before starting any exchange API request.
+- The coordinator accepts `--exchanges` as a comma-separated allowlisted list, validates unknown/empty names, deduplicates entries, and runs only the selected exchanges in a stable order.
+- The consolidated workbook contains only selected exchanges and records the selected count. Existing strategy remains the same.
+- To remain within GitHub's workflow_dispatch input limit, the workflow fixes Binance's universe to `Tabdil List` and daily candle limit to 2,000; stop-loss mode remains selectable.
+- This change does not authorize or start a live scan. The live scan still requires explicit `confirm_live_scan=YES`.
+- After this change is merged, the offline workflow validation should run first. A live scan must wait for a separate user confirmation.

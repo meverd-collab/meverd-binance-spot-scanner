@@ -19,29 +19,56 @@ on:
       - "requirements.txt"
   workflow_dispatch:
     inputs:
-      symbol_list:
-        description: "Binance input universe; the seven Iranian exchange adapters discover their own active Spot markets"
-        required: true
-        type: choice
-        default: "Tabdil List"
-        options:
-          - "Tabdil List"
-          - "Kifpool"
+      scan_binance:
+        description: "Scan Binance Spot"
+        required: false
+        type: boolean
+        default: false
+      scan_kifpool:
+        description: "Scan Kifpool Spot"
+        required: false
+        type: boolean
+        default: false
+      scan_bit24:
+        description: "Scan Bit24 Spot"
+        required: false
+        type: boolean
+        default: false
+      scan_bitpin:
+        description: "Scan Bitpin Spot"
+        required: false
+        type: boolean
+        default: false
+      scan_nobitex:
+        description: "Scan Nobitex Spot"
+        required: false
+        type: boolean
+        default: false
+      scan_ompfinex:
+        description: "Scan OMPFinex Spot"
+        required: false
+        type: boolean
+        default: false
+      scan_tabdeal:
+        description: "Scan Tabdeal Spot"
+        required: false
+        type: boolean
+        default: false
+      scan_wallex:
+        description: "Scan Wallex Spot"
+        required: false
+        type: boolean
+        default: false
       sl_mode:
-        description: "Stop-loss mode shared by all exchanges"
+        description: "Stop-loss mode shared by selected exchanges"
         required: true
         type: choice
         default: supertrend_level_entry
         options:
           - supertrend_level_entry
           - signal_candle
-      candle_limit:
-        description: "Binance daily candles per symbol (200-6000); Iranian exchange adapters retain their own validated history limits"
-        required: true
-        type: number
-        default: 2000
       confirm_live_scan:
-        description: "NO runs offline validation only. YES authorizes public read-only API requests to Binance and all seven supported exchanges."
+        description: "YES authorizes public read-only API requests for ONLY the selected exchanges."
         required: true
         type: choice
         default: "NO"
@@ -78,15 +105,40 @@ jobs:
           PYTHONPATH: src
         run: python -m unittest discover -s tests -v
 
-      - name: Run Binance plus seven exchange adapters
+      - name: Run only the selected exchanges
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_live_scan == 'YES' && success() }}
         env:
           PYTHONPATH: src
+          SCAN_BINANCE: ${{ inputs.scan_binance }}
+          SCAN_KIFPOOL: ${{ inputs.scan_kifpool }}
+          SCAN_BIT24: ${{ inputs.scan_bit24 }}
+          SCAN_BITPIN: ${{ inputs.scan_bitpin }}
+          SCAN_NOBITEX: ${{ inputs.scan_nobitex }}
+          SCAN_OMPFINEX: ${{ inputs.scan_ompfinex }}
+          SCAN_TABDEAL: ${{ inputs.scan_tabdeal }}
+          SCAN_WALLEX: ${{ inputs.scan_wallex }}
+          SL_MODE: ${{ inputs.sl_mode }}
         run: |
+          selected=()
+          [[ "$SCAN_BINANCE" == "true" ]] && selected+=("Binance")
+          [[ "$SCAN_KIFPOOL" == "true" ]] && selected+=("Kifpool")
+          [[ "$SCAN_BIT24" == "true" ]] && selected+=("Bit24")
+          [[ "$SCAN_BITPIN" == "true" ]] && selected+=("Bitpin")
+          [[ "$SCAN_NOBITEX" == "true" ]] && selected+=("Nobitex")
+          [[ "$SCAN_OMPFINEX" == "true" ]] && selected+=("OMPFinex")
+          [[ "$SCAN_TABDEAL" == "true" ]] && selected+=("Tabdeal")
+          [[ "$SCAN_WALLEX" == "true" ]] && selected+=("Wallex")
+          if [ ${#selected[@]} -eq 0 ]; then
+            echo "Select at least one exchange. No scan was started."
+            exit 2
+          fi
+          selected_csv=$(IFS=,; echo "${selected[*]}")
+          echo "Selected exchanges: $selected_csv"
           python -m meverd_scanner.aggregate_multi_exchange \
-            --symbol-list "${{ inputs.symbol_list }}" \
-            --sl-mode "${{ inputs.sl_mode }}" \
-            --candle-limit "${{ inputs.candle_limit }}" \
+            --exchanges "$selected_csv" \
+            --sl-mode "$SL_MODE" \
+            --candle-limit 2000 \
+            --symbol-list "Tabdil List" \
             --confirm-live-scan YES
 
       - name: Confirm no live requests were made

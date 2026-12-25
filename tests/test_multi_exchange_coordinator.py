@@ -26,6 +26,23 @@ class MultiExchangeCoordinatorTests(unittest.TestCase):
         )
         self.assertEqual(len(coordinator.ADAPTERS) + 1, 8)  # plus Binance
 
+    def test_selection_runs_only_the_requested_exchanges_in_canonical_order(self):
+        self.assertEqual(
+            coordinator._normalize_selection(["Wallex", "Binance", "Wallex"]),
+            ["Binance", "Wallex"],
+        )
+
+    def test_empty_selection_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "at least one"):
+            coordinator._normalize_selection([])
+
+    def test_unknown_exchange_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Unknown exchange"):
+            coordinator._normalize_selection(["NotAnExchange"])
+
+    def test_default_selection_contains_all_eight_exchanges(self):
+        self.assertEqual(coordinator._normalize_selection(None), list(coordinator.ALL_EXCHANGES))
+
     def test_all_configured_adapters_import_without_network_access(self):
         for module, _ in coordinator.ADAPTERS.values():
             with self.subTest(module=module):

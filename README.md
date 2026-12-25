@@ -97,7 +97,7 @@ The multi-exchange workflow lives in `.github/workflows/multi-exchange-supertren
 
 All eight participants route signal evaluation through this repository's SuperTrend backtest engine; Ichimoku calculations are not used. The coordinator uses daily candles for a consistent cross-exchange comparison, ATR(10) × 3 SuperTrend, EMA20/EMA50 direction filtering, selectable stop-loss mode, and 1:2 risk/reward. The existing strict traded win-rate qualification rule (>40%) is retained. The Binance `candle_limit` setting applies to Binance; each Iranian exchange adapter retains its own validated history and market-discovery rules.
 
-The consolidated workbook contains:
+The consolidated workbook contains only the exchanges selected for that run:
 
 1. `Run_Summary` — run-level totals, strategy settings, and safety metadata.
 2. `Confirmed_Signals` — qualified recent signals with `Source_Exchange`.
