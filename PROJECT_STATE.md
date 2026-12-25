@@ -89,7 +89,7 @@ Last updated: 2026-12-25
 
 ### Target architecture
 - Target repository remains `meverd-collab/meverd-binance-spot-scanner`; no repository was created.
-- Work is isolated on `feature/multi-exchange-supertrend`. The default `main` branch has not been changed.
+- The integration was merged into `main` via PR #3 (squash merge `e899bf211e27a845deb0f3d03cd5b5554898646b`).
 - Existing Binance scanner and its original manual workflow are retained.
 - The coordinator adds Binance plus seven implemented Iranian Spot adapters: Kifpool, Bit24, Bitpin, Nobitex, OMPFinex, Tabdeal, and Wallex.
 - The seven adapter modules are ported to the target repository and route analysis through `src/meverd_scanner/supertrend_bridge.py`, which calls the existing SuperTrend `backtest_candles` engine. Ichimoku calculations are not used in the multi-exchange path.
@@ -101,9 +101,9 @@ Last updated: 2026-12-25
 - A syntax defect in the initial SuperTrend bridge was corrected; the strategy metadata now records RR 1:2.
 - The coordinator now requires explicit `confirm_live_scan=True`; its CLI defaults to `--confirm-live-scan NO` and exits without launching exchange processes. The Binance subprocess is no longer authorized by an unguarded hard-coded path; it is reachable only after the coordinator gate passes.
 - Added `tests/test_multi_exchange_coordinator.py` for the default-offline path, the programmatic authorization guard, and the exact configured adapter set.
-- Added manual-only workflow `.github/workflows/multi-exchange-supertrend.yml`. It compiles and runs offline tests first; only an explicit `confirm_live_scan=YES` starts public read-only API requests. No schedule or push trigger was added.
-- No live exchange API scan was started, no workflow was dispatched, and no trading or order action exists.
-- Offline validation passed in GitHub Actions run `51803032984`: `compileall` succeeded and all 60 unit tests passed. The live scan step was skipped, and the log confirms no exchange API requests were made. Live exchange behavior is not yet validated.
+- Added workflow `.github/workflows/multi-exchange-supertrend.yml`. Pull requests and pushes to `main` run offline compilation/tests only. Live public read-only API requests are possible only through manual `workflow_dispatch` with explicit `confirm_live_scan=YES`. No schedule is configured.
+- No live exchange API scan was started and no trading or order action exists.
+- Post-merge validation passed on `main` in GitHub Actions run `51809900687`: dependency installation succeeded, `compileall` succeeded, and all 60 unit tests passed. The live scan step was skipped; the log confirms no exchange API requests were made. Live exchange behavior and the real-data workbook remain unvalidated.
 
 ### Coverage boundary
 - Seven active Spot adapters are included in the coordinator, in addition to Binance.
@@ -112,7 +112,7 @@ Last updated: 2026-12-25
 - The original Ichimoku repository has not been modified.
 
 ### Next steps
-1. Review draft PR #3: `https://github.com/meverd-collab/meverd-binance-spot-scanner/pull/3`. It is not merged.
-2. Do not merge until the user explicitly approves.
-3. After merge, the manual workflow becomes available from the default branch. Run it with `confirm_live_scan=YES` only after a separate explicit instruction.
-4. Inspect the aggregate workbook and all eight exchange statuses; confirm that failed/incomplete exchanges remain visible rather than silently disappearing.
+1. PR #3 is merged; see `https://github.com/meverd-collab/meverd-binance-spot-scanner/pull/3`.
+2. Offline validation on `main` passed (60/60 tests); see `https://github.com/meverd-collab/meverd-binance-spot-scanner/actions/runs/51809900687`.
+3. A live read-only exchange scan still requires a separate explicit instruction to set `confirm_live_scan=YES`.
+4. After an authorized live scan, inspect the aggregate workbook and all eight exchange statuses; confirm that failed/incomplete exchanges remain visible rather than silently disappearing.
