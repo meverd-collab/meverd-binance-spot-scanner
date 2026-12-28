@@ -67,9 +67,17 @@ on:
         options:
           - supertrend_level_entry
           - signal_candle
-      confirm_live_scan:
-        description: "YES authorizes public read-only API requests for ONLY the selected exchanges."
+      execution_mode:
+        description: "Choose offline tests only or a live read-only market scan."
         required: true
+        type: choice
+        default: live
+        options:
+          - offline
+          - live
+      confirm_live_scan:
+        description: "Legacy compatibility input for the Control Center. The execution_mode choice controls standalone runs."
+        required: false
         type: choice
         default: "NO"
         options:
@@ -106,7 +114,7 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Run only the selected exchanges
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_live_scan == 'YES' && success() }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.execution_mode == 'live' && success() }}
         env:
           PYTHONPATH: src
           SCAN_BINANCE: ${{ inputs.scan_binance }}
@@ -142,11 +150,11 @@ jobs:
             --confirm-live-scan YES
 
       - name: Confirm no live requests were made
-        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.confirm_live_scan == 'NO') && success() }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.execution_mode == 'offline') && success() }}
         run: echo "Offline validation only. No exchange API requests were made."
 
       - name: Upload individual and consolidated Excel reports
-        if: ${{ inputs.confirm_live_scan == 'YES' && success() }}
+        if: ${{ inputs.execution_mode == 'live' && success() }}
         uses: actions/upload-artifact@v4
         with:
           name: meverd-multi-exchange-supertrend
